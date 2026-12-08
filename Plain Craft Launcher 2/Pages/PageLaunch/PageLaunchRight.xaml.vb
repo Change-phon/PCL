@@ -10,7 +10,154 @@ Public Class PageLaunchRight
         PanHint.Visibility =
             (BuildType <> BuildTypes.Release AndAlso VersionBranchMain = "Official" AndAlso
              CurrentRank < DonationRank.Rank23 AndAlso Not Settings.Get(Of Boolean)("HintSnapshot")).ToVisibility
+        '数据统计
+        If Not IsStatsInit Then
+            IsStatsInit = True
+            AddHandler McInstanceListLoader.LoadingStateChanged, AddressOf RefreshStats
+            StatsTimer.Start()
+        End If
+        PanStats.Visibility = If(Settings.Get(Of Integer)("UiCustomType") = 0, Visibility.Visible, Visibility.Collapsed)
+        RefreshStats()
     End Sub
+
+#Region "数据统计"
+
+    Private IsStatsInit As Boolean = False
+    Private _StatsInstance As McInstance = Nothing
+    Private _AllSaves As New List(Of SaveInfo)
+    Private _ShowAllSaves As Boolean = False
+    Private _ShowMoreStats As Boolean = False
+    Private WithEvents StatsTimer As New DispatcherTimer With {.Interval = TimeSpan.FromSeconds(1)}
+
+    Private Sub StatsTimer_Tick(sender As Object, e As EventArgs) Handles StatsTimer.Tick
+        If Not ReferenceEquals(McInstanceSelected, _StatsInstance) Then RefreshStats()
+    End Sub
+
+    Private Function GetVersionCount() As Integer
+        Try
+            Dim Count As Integer = 0
+            For Each InstanceList In McInstanceList.Values
+                Count += InstanceList.Count
+            Next
+            If Count > 0 Then Return Count
+        Catch
+        End Try
+        Try
+            Return DirectoryUtils.EnumerateDirectories(McFolderSelected & "versions").Count()
+        Catch
+            Return 0
+        End Try
+    End Function
+
+    Private Sub RefreshStats()
+        If PanStats Is Nothing Then Return
+        Dim Instance As McInstance = McInstanceSelected
+        _StatsInstance = Instance
+        Dim VersionCount As Integer = GetVersionCount()
+        If Instance Is Nothing Then
+            LabStatsInstance.Text = "当前版本：未选择"
+            LabStatsPlayTime.Text = "—"
+            LabStatsTotalTime.Text = "总游玩：—"
+            LabStatsRecent.Text = "最近 7 天：—"
+            LabStatsLaunches.Text = "总启动：—"
+            LabStatsVersions.Text = VersionCount.ToString()
+            LabStatsMods.Text = "—"
+            LabStatsSaves.Text = "—"
+            LabStatsSize.Text = "—"
+            LabSavesTitle.Text = "存档解析 (0)"
+            PanSaves.Children.Clear()
+            LabNoSaves.Visibility = Visibility.Visible
+            BtnSavesMore.Visibility = Visibility.Collapsed
+            Return
+        End If
+        LabStatsInstance.Text = "当前版本：" & Instance.Name
+        RunInThread(
+        Sub()
+            Dim Summary = PlayTimeStore.Summarize()
+            Dim CurrentPlay = PlayTimeStore.SummarizeInstance(Instance.Name)
+            Dim Saves = SaveParser.LoadSaves(Instance)
+            Dim ModCount As Integer = 0
+            Dim Size As Long = 0
+            Try
+                ModCount = DirectoryUtils.EnumerateFiles(Instance.PathIndie & "mods").
+                    Count(Function(f) f.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) OrElse
+                                      f.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
+            Catch ex As Exception
+                Logger.Warn(ex, "统计数据：读取 Mod 数量失败")
+            End Try
+            Try
+                For Each FileItem In DirectoryUtils.EnumerateFiles(Instance.PathVersion, True)
+                    Try
+                        Size += New FileInfo(FileItem).Length
+                    Catch
+                    End Try
+                Next
+            Catch ex As Exception
+                Logger.Warn(ex, "统计数据：读取版本目录大小失败")
+            End Try
+            RunInUi(
+            Sub()
+                If Not ReferenceEquals(Instance, _StatsInstance) Then Return
+                LabStatsPlayTime.Text = If(CurrentPlay.TotalSeconds >= 1, FormatDuration(CurrentPlay), "暂无记录")
+                LabStatsTotalTime.Text = "总游玩：" & FormatDuration(Summary.Total)
+                LabStatsRecent.Text = "最近 7 天：" & FormatDuration(Summary.Recent) & " · " & Summary.RecentCount & " 次"
+                LabStatsLaunches.Text = "总启动：" & Summary.Launches & " 次 · 上次：" & FormatRelative(Summary.LastEndedAt)
+                LabStatsVersions.Text = VersionCount.ToString()
+                LabStatsMods.Text = ModCount.ToString()
+                LabStatsSaves.Text = Saves.Count.ToString()
+                LabStatsSize.Text = StringUtils.FormatByteSize(Size)
+                _AllSaves = Saves
+                LabSavesTitle.Text = $"存档解析 ({Saves.Count})"
+                RenderSaves()
+            End Sub)
+        End Sub)
+    End Sub
+
+    Private Sub RenderSaves()
+        PanSaves.Children.Clear()
+        If _AllSaves.Count = 0 Then
+            LabNoSaves.Visibility = Visibility.Visible
+            BtnSavesMore.Visibility = Visibility.Collapsed
+            Return
+        End If
+        LabNoSaves.Visibility = Visibility.Collapsed
+        Dim ShowCount = If(_ShowAllSaves, _AllSaves.Count, Math.Min(3, _AllSaves.Count))
+        For i = 0 To ShowCount - 1
+            Dim Save = _AllSaves(i)
+            PanSaves.Children.Add(New MyListItem With {
+                .Title = Save.Name,
+                .Info = $"{Save.GameMode} · {Save.McVersion} · {StringUtils.FormatTimeSpan(Save.LastPlayed - Date.Now, False)} · {StringUtils.FormatByteSize(Save.Size)}",
+                .Height = 40,
+                .IsHitTestVisible = False
+            })
+        Next
+        BtnSavesMore.Visibility = If(_AllSaves.Count > 3, Visibility.Visible, Visibility.Collapsed)
+        BtnSavesMore.Text = If(_ShowAllSaves, "收起", "展开全部")
+    End Sub
+
+    Private Sub BtnSavesMore_Click(sender As Object, e As EventArgs) Handles BtnSavesMore.Click
+        _ShowAllSaves = Not _ShowAllSaves
+        RenderSaves()
+    End Sub
+
+    Private Sub BtnMoreStats_Click(sender As Object, e As EventArgs) Handles BtnMoreStats.Click
+        _ShowMoreStats = Not _ShowMoreStats
+        PanMoreStats.Visibility = If(_ShowMoreStats, Visibility.Visible, Visibility.Collapsed)
+        BtnMoreStats.Text = If(_ShowMoreStats, "收起统计", "更多统计")
+    End Sub
+
+    Private Function FormatDuration(Value As TimeSpan) As String
+        If Value.TotalHours >= 1 Then Return $"{CInt(Math.Floor(Value.TotalHours))} 小时 {Value.Minutes} 分"
+        If Value.TotalMinutes >= 1 Then Return $"{CInt(Math.Floor(Value.TotalMinutes))} 分钟"
+        Return "不到 1 分钟"
+    End Function
+
+    Private Function FormatRelative(Value As Date) As String
+        If Value <= Date.MinValue OrElse Value.Year < 2000 Then Return "—"
+        Return StringUtils.FormatTimeSpan(Value - Date.Now, False)
+    End Function
+
+#End Region
 
 #Region "主页"
 

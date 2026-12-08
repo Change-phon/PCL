@@ -358,6 +358,8 @@
     <Compile Include="Pages\PageLaunch\PageLaunchRight.xaml.vb">
       <DependentUpon>PageLaunchRight.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Pages\PageLaunch\PlayTimeStore.vb" />
+    <Compile Include="Pages\PageLaunch\SaveParser.vb" />
     <Compile Include="Pages\PageOther\PageOtherAbout.xaml.vb">
       <DependentUpon>PageOtherAbout.xaml</DependentUpon>
     </Compile>

@@ -60,6 +60,8 @@ Public Module ModWatcher
         '初始化
         Public GameProcess As Process
         Public Instance As McInstance
+        Public SessionStart As Date = Date.Now
+        Private SessionRecorded As Boolean
         Private WindowTitle As String = ""
         Private PID As Integer
         Public Loader As LoaderTask(Of Process, Integer)
@@ -124,6 +126,10 @@ Public Module ModWatcher
             Set(value As MinecraftState)
                 If _State = value Then Return
                 _State = value
+                If (value = MinecraftState.Ended OrElse value = MinecraftState.Crashed) AndAlso Not SessionRecorded Then
+                    SessionRecorded = True
+                    PlayTimeStore.RecordSession(Instance, SessionStart, Date.Now, value = MinecraftState.Crashed)
+                End If
                 WatcherStateChanged()
             End Set
         End Property
