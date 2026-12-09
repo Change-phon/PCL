@@ -1,7 +1,12 @@
 Public Class MyCard
+    Inherits Grid
+
+    Public Shared Event StyleChanged()
+    Public Shared Sub RefreshAll()
+        RaiseEvent StyleChanged()
+    End Sub
 
     '控件
-    Inherits Grid
     Private ReadOnly MainGrid As Grid
     Public ReadOnly Property MainChrome As MyDropShadow
     Private ReadOnly MainBorder As Border
@@ -67,10 +72,37 @@ Public Class MyCard
             .Margin = New Thickness(-3, -3, -3, -3 - GetWPFSize(1)), .ShadowRadius = 3, .Opacity = DropShadowIdleOpacity, .CornerRadius = New CornerRadius(5)}
         MainChrome.SetResourceReference(MyDropShadow.ColorProperty, "ColorObject1")
         Children.Insert(0, MainChrome)
-        MainBorder = New Border With {.Background = New SolidColorBrush(Color.FromArgb(245, 255, 255, 255)), .CornerRadius = New CornerRadius(5), .IsHitTestVisible = False}
+        MainBorder = New Border With {
+            .BorderThickness = New Thickness(1),
+            .CornerRadius = New CornerRadius(7),
+            .IsHitTestVisible = False
+        }
+        MainBorder.SetResourceReference(Border.BackgroundProperty, "ColorBrushCard")
+        MainBorder.SetResourceReference(Border.BorderBrushProperty, "ColorBrushCardBorder")
         Children.Insert(1, MainBorder)
         MainGrid = New Grid
         Children.Add(MainGrid)
+        ApplyStyle()
+        AddHandler StyleChanged, Sub() ApplyStyle()
+    End Sub
+
+    Public Sub ApplyStyle()
+        Try
+            Dim CardOpacity As Integer = Settings.Get(Of Integer)("UiCardOpacity")
+            If CardOpacity < 50 Then CardOpacity = 900
+            MainBorder.Opacity = Math.Max(0.05, Math.Min(1, CardOpacity / 1000))
+            Dim Radius As Integer = Math.Max(0, Math.Min(20, Settings.Get(Of Integer)("UiCardRadius")))
+            MainBorder.CornerRadius = New CornerRadius(Radius)
+            MainChrome.CornerRadius = New CornerRadius(Radius)
+            Dim Blur As Integer = Math.Max(0, Math.Min(20, Settings.Get(Of Integer)("UiCardBlur")))
+            If Blur > 0 Then
+                MainBorder.Effect = New Media.Effects.BlurEffect With {.Radius = Blur}
+            Else
+                MainBorder.Effect = Nothing
+            End If
+        Catch ex As Exception
+            '设置尚未载入时使用默认外观
+        End Try
     End Sub
     Private IsLoad As Boolean = False
     Private Sub Init() Handles Me.Loaded

@@ -126,6 +126,7 @@ Public Class MyRadioButton
     Public Enum ColorState
         White
         Highlight
+        Glass
     End Enum
     Private _ColorType As ColorState = ColorState.White
     Public Property ColorType As ColorState
@@ -175,25 +176,47 @@ Public Class MyRadioButton
                         If Checked Then
                             '勾选
                             AniStart({
-                                         AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrush3", AnimationTimeOfCheck),
-                                         AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfCheck)
+                                         AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrushTopNavText", AnimationTimeOfCheck),
+                                         AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrushTopNavText", AnimationTimeOfCheck)
                                     }, "MyRadioButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, New MyColor(255, 255, 255) - Background, AnimationTimeOfCheck), "MyRadioButton Color " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushTopNavSelected", AnimationTimeOfCheck), "MyRadioButton Color " & Uuid)
                         ElseIf IsMouseDown Then
                             '按下
-                            AniStart(AaColor(Me, BackgroundProperty, New MyColor(120, Color8) - Background, 60), "MyRadioButton Color " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushTopNavPressed", 60), "MyRadioButton Color " & Uuid)
                         ElseIf IsMouseOver Then
                             '指向
                             AniStart({
                                  AaColor(ShapeLogo, Shapes.Path.FillProperty, New MyColor(255, 255, 255) - ShapeLogo.Fill, AnimationTimeOfMouseIn),
                                  AaColor(LabText, TextBlock.ForegroundProperty, New MyColor(255, 255, 255) - LabText.Foreground, AnimationTimeOfMouseIn)
                             }, "MyRadioButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, New MyColor(50, Color8) - Background, AnimationTimeOfMouseIn), "MyRadioButton Color " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushTopNavHover", AnimationTimeOfMouseIn), "MyRadioButton Color " & Uuid)
                         Else
                             '正常
                             AniStart({
                                  AaColor(ShapeLogo, Shapes.Path.FillProperty, New MyColor(255, 255, 255) - ShapeLogo.Fill, AnimationTimeOfMouseOut),
                                  AaColor(LabText, TextBlock.ForegroundProperty, New MyColor(255, 255, 255) - LabText.Foreground, AnimationTimeOfMouseOut)
+                            }, "MyRadioButton Checked " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyRadioButton Color " & Uuid)
+                        End If
+                    Case ColorState.Glass
+                        If Checked Then
+                            AniStart({
+                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrushTopNavText", AnimationTimeOfCheck),
+                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrushTopNavText", AnimationTimeOfCheck)
+                            }, "MyRadioButton Checked " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushTopNavSelected", AnimationTimeOfCheck), "MyRadioButton Color " & Uuid)
+                        ElseIf IsMouseDown Then
+                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushTopNavPressed", 60), "MyRadioButton Color " & Uuid)
+                        ElseIf IsMouseOver Then
+                            AniStart({
+                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrushTopNavText", AnimationTimeOfMouseIn),
+                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrushTopNavText", AnimationTimeOfMouseIn)
+                            }, "MyRadioButton Checked " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushTopNavHover", AnimationTimeOfMouseIn), "MyRadioButton Color " & Uuid)
+                        Else
+                            AniStart({
+                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrush1", AnimationTimeOfMouseOut),
+                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush1", AnimationTimeOfMouseOut)
                             }, "MyRadioButton Checked " & Uuid)
                             AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyRadioButton Color " & Uuid)
                         End If
@@ -233,13 +256,23 @@ Public Class MyRadioButton
                 Select Case ColorType
                     Case ColorState.White
                         If Checked Then
-                            Background = New MyColor(255, 255, 255)
-                            ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, "ColorBrush3")
-                            LabText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush3")
+                            SetResourceReference(BackgroundProperty, "ColorBrushTopNavSelected")
+                            ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, "ColorBrushTopNavText")
+                            LabText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushTopNavText")
                         Else
                             Background = ColorSemiTransparent
                             ShapeLogo.Fill = New MyColor(255, 255, 255)
                             LabText.Foreground = New MyColor(255, 255, 255)
+                        End If
+                    Case ColorState.Glass
+                        If Checked Then
+                            SetResourceReference(BackgroundProperty, "ColorBrushTopNavSelected")
+                            ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, "ColorBrushTopNavText")
+                            LabText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushTopNavText")
+                        Else
+                            Background = ColorSemiTransparent
+                            ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, "ColorBrush1")
+                            LabText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
                         End If
                     Case ColorState.Highlight
                         If Checked Then

@@ -3,12 +3,35 @@ Imports System.Windows.Threading
 
 Public Class Application
 
+    Private Sub ToolTipLoaded(sender As Object, e As RoutedEventArgs)
+        Try
+            Dim Tip = TryCast(sender, ToolTip)
+            If Tip Is Nothing Then Return
+            Try
+                Dim TipStyle = TryCast(Application.Current.TryFindResource(GetType(ToolTip)), Style)
+                If TipStyle IsNot Nothing Then Tip.Style = TipStyle
+            Catch
+            End Try
+            Tip.ClearValue(ToolTip.BackgroundProperty)
+            Tip.ClearValue(ToolTip.ForegroundProperty)
+            Tip.ClearValue(ToolTip.BorderBrushProperty)
+            Tip.SetResourceReference(ToolTip.BackgroundProperty, "ColorBrushTooltipBackground")
+            Tip.SetResourceReference(ToolTip.ForegroundProperty, "ColorBrushTooltipText")
+            Tip.SetResourceReference(ToolTip.BorderBrushProperty, "ColorBrushTooltipBorder")
+            Tip.BorderThickness = New Thickness(1)
+            Tip.Padding = New Thickness(9, 5, 9, 5)
+        Catch
+        End Try
+    End Sub
+
     '开始
     Private Sub Application_Startup(sender As Object, e As StartupEventArgs) Handles Me.Startup
         Try
             '核心初始化
             MeloongCore.Main.Init("PCL")
             MeloongCore.Wpf.Main.Init()
+            EventManager.RegisterClassHandler(GetType(ToolTip), FrameworkElement.LoadedEvent,
+                New RoutedEventHandler(AddressOf ToolTipLoaded))
             Logger.Instance = New PclLogger With {.logFolder = Paths.BaseThenName, .MinLevel = If(ModeDebug, LogLevel.Trace, LogLevel.Info)}
             '提升主线程优先级
             Thread.CurrentThread.Priority = ThreadPriority.Highest

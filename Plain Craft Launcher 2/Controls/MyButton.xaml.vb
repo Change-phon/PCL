@@ -2,6 +2,10 @@ Imports System.Windows.Markup
 
 <ContentProperty("Inlines")>
 Public Class MyButton
+    Public Shared Event StyleChanged()
+    Public Shared Sub RefreshAll()
+        RaiseEvent StyleChanged()
+    End Sub
 
     '声明
     Public Event Click(sender As Object, e As MouseButtonEventArgs) '自定义事件
@@ -71,8 +75,27 @@ Public Class MyButton
     '自定义事件
     Private Const AnimationColorIn As Integer = 100
     Private Const AnimationColorOut As Integer = 200
+    Public Sub ApplyStyle()
+        Try
+            Dim Radius = Math.Max(0, Math.Min(15, Settings.Get(Of Integer)("UiButtonRadius")))
+            PanFore.CornerRadius = New CornerRadius(Radius)
+            Dim BorderWidth = Math.Max(0, Math.Min(3, Settings.Get(Of Integer)("UiButtonBorderThickness")))
+            PanFore.BorderThickness = New Thickness(BorderWidth)
+            Dim FontSize = Math.Max(10, Math.Min(18, Settings.Get(Of Integer)("UiButtonFontSize")))
+            LabText.FontSize = FontSize
+        Catch
+            '设置尚未加载时保留 PCL 默认尺寸
+        End Try
+    End Sub
+
+    Private IsStyleInit As Boolean
     Private Sub RefreshColor(Optional obj = Nothing, Optional e = Nothing) Handles Me.MouseEnter, Me.MouseLeave, Me.Loaded, Me.IsEnabledChanged
         Try
+            If Not IsStyleInit Then
+                IsStyleInit = True
+                AddHandler StyleChanged, Sub() ApplyStyle()
+                ApplyStyle()
+            End If
             If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
 
                 If IsEnabled Then
@@ -80,18 +103,18 @@ Public Class MyButton
                         Case ColorState.Normal
                             If IsMouseOver Then
                                 '指向（Main 3）
-                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrush3", AnimationColorIn)}, "MyButton Color " & Uuid)
+                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrushButtonBorderHover", AnimationColorIn)}, "MyButton Color " & Uuid)
                             Else
                                 '普通（Main 1）
-                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrush1", AnimationColorOut)}, "MyButton Color " & Uuid)
+                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrushButtonBorderNormal", AnimationColorOut)}, "MyButton Color " & Uuid)
                             End If
                         Case ColorState.Highlight
                             If IsMouseOver Then
                                 '指向（Main 3）
-                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrush3", AnimationColorIn)}, "MyButton Color " & Uuid)
+                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrushButtonBorderHover", AnimationColorIn)}, "MyButton Color " & Uuid)
                             Else
                                 '高亮（Main 2）
-                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrush2", AnimationColorOut)}, "MyButton Color " & Uuid)
+                                AniStart({AaColor(PanFore, Border.BorderBrushProperty, "ColorBrushButtonBorderHighlight", AnimationColorOut)}, "MyButton Color " & Uuid)
                             End If
                         Case ColorState.Red
                             If IsMouseOver Then
@@ -113,15 +136,15 @@ Public Class MyButton
                     Select Case ColorType
                         Case ColorState.Normal
                             If IsMouseOver Then
-                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrush3")
+                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrushButtonBorderHover")
                             Else
-                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrush1")
+                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrushButtonBorderNormal")
                             End If
                         Case ColorState.Highlight
                             If IsMouseOver Then
-                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrush3")
+                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrushButtonBorderHover")
                             Else
-                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrush2")
+                                PanFore.SetResourceReference(Border.BorderBrushProperty, "ColorBrushButtonBorderHighlight")
                             End If
                         Case ColorState.Red
                             If IsMouseOver Then
@@ -157,7 +180,7 @@ Public Class MyButton
                  }, "MyButton Scale " & Uuid)
     End Sub
     Private Sub Button_MouseEnter() Handles Me.MouseEnter
-        AniStart(AaColor(PanFore, BackgroundProperty, If(_ColorType = ColorState.Red, "ColorBrushRedBack", "ColorBrush7"), AnimationColorIn), "MyButton Background " & Uuid)
+        AniStart(AaColor(PanFore, BackgroundProperty, If(_ColorType = ColorState.Red, "ColorBrushRedBack", "ColorBrushButtonBackgroundHover"), AnimationColorIn), "MyButton Background " & Uuid)
     End Sub
     Private Sub Button_MouseUp() Handles Me.MouseLeftButtonUp
         If Not IsMouseDown Then Return
@@ -167,7 +190,7 @@ Public Class MyButton
            }, "MyButton Scale " & Uuid)
     End Sub
     Private Sub Button_MouseLeave() Handles Me.MouseLeave
-        AniStart(AaColor(PanFore, BackgroundProperty, "ColorBrushHalfWhite", AnimationColorOut), "MyButton Background " & Uuid)
+        AniStart(AaColor(PanFore, BackgroundProperty, "ColorBrushButtonBackground", AnimationColorOut), "MyButton Background " & Uuid)
         If Not IsMouseDown Then Return
         IsMouseDown = False
         AniStart(AaScaleTransform(PanFore, 1 - CType(PanFore.RenderTransform, ScaleTransform).ScaleX, 800,, New AniEaseOutFluent(AniEasePower.Strong)), "MyButton Scale " & Uuid)

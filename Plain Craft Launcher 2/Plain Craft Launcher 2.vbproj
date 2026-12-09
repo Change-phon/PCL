@@ -711,6 +711,7 @@
     <Compile Include="Modules\Base\MyBitmap.vb" />
     <Compile Include="Modules\ModMain.vb" />
     <Compile Include="Modules\Base\ModBase.vb" />
+    <Compile Include="Modules\Base\TextStyleHelper.vb" />
     <Compile Include="My Project\AssemblyInfo.vb">
       <SubType>Code</SubType>
     </Compile>
@@ -755,6 +756,10 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Resources\Font.ttf" />
+    <Resource Include="Resources\FusionPixel.ttf" />
+    <Resource Include="Resources\Monocraft.ttf" />
+    <Resource Include="Resources\Unifont.otf" />
+    <Resource Include="Resources\PoxiaoPixel.ttf" />
     <None Include="Resources\Help.zip" />
     <None Include="Resources\NAudio.dll" />
   </ItemGroup>

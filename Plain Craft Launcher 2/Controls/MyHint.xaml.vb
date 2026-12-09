@@ -34,24 +34,53 @@ Public Class MyHint
         End Set
     End Property
     Private _ColorType As Themes = Themes.Red
+    Private ThemeHooked As Boolean
+    Public Shared Event ThemeChanged()
+    Public Shared Sub RefreshAll()
+        RaiseEvent ThemeChanged()
+    End Sub
     Private Sub UpdateUI() Handles Me.Loaded
-        Select Case Theme
-            Case Themes.Blue
-                Background = New MyColor("#d9ecff")
-                BorderBrush = New MyColor("#1172D4")
-                LabText.Foreground = New MyColor("#0F64B8")
-                BtnClose.Foreground = New MyColor("#0F64B8")
-            Case Themes.Red
-                Background = New MyColor("#ffdddf")
-                BorderBrush = New MyColor("#d82929")
-                LabText.Foreground = New MyColor("#bf0b0b")
-                BtnClose.Foreground = New MyColor("#bf0b0b")
-            Case Themes.Yellow
-                Background = New MyColor("#ffebd7")
-                BorderBrush = New MyColor("#f57a00")
-                LabText.Foreground = New MyColor("#d86c00")
-                BtnClose.Foreground = New MyColor("#d86c00")
-        End Select
+        If Not ThemeHooked Then
+            ThemeHooked = True
+            AddHandler ThemeChanged, Sub() UpdateUI()
+        End If
+        If ModSecret.IsDarkTheme Then
+            Select Case Theme
+                Case Themes.Blue
+                    Background = New MyColor("#223440")
+                    BorderBrush = New MyColor("#4C8ED6")
+                    LabText.Foreground = New MyColor("#B9D9FF")
+                    BtnClose.Foreground = New MyColor("#B9D9FF")
+                Case Themes.Red
+                    Background = New MyColor("#3A2426")
+                    BorderBrush = New MyColor("#D65A5A")
+                    LabText.Foreground = New MyColor("#FFB8B8")
+                    BtnClose.Foreground = New MyColor("#FFB8B8")
+                Case Themes.Yellow
+                    Background = New MyColor("#3B3020")
+                    BorderBrush = New MyColor("#D89A45")
+                    LabText.Foreground = New MyColor("#FFD9A0")
+                    BtnClose.Foreground = New MyColor("#FFD9A0")
+            End Select
+        Else
+            Select Case Theme
+                Case Themes.Blue
+                    Background = New MyColor("#d9ecff")
+                    BorderBrush = New MyColor("#1172D4")
+                    LabText.Foreground = New MyColor("#0F64B8")
+                    BtnClose.Foreground = New MyColor("#0F64B8")
+                Case Themes.Red
+                    Background = New MyColor("#ffdddf")
+                    BorderBrush = New MyColor("#d82929")
+                    LabText.Foreground = New MyColor("#bf0b0b")
+                    BtnClose.Foreground = New MyColor("#bf0b0b")
+                Case Themes.Yellow
+                    Background = New MyColor("#ffebd7")
+                    BorderBrush = New MyColor("#f57a00")
+                    LabText.Foreground = New MyColor("#d86c00")
+                    BtnClose.Foreground = New MyColor("#d86c00")
+            End Select
+        End If
     End Sub
     <Obsolete("IsWarn 已过时。请换用 Theme 属性。")>
     Public Property IsWarn As Boolean

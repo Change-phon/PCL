@@ -82,7 +82,9 @@ Public Module SaveParser
             Catch
             End Try
         End If
-        Dim VersionData = TryCast(Data("Version"), Dictionary(Of String, Object))
+        Dim VersionToken As Object = Nothing
+        If Data.ContainsKey("Version") Then VersionToken = Data("Version")
+        Dim VersionData = TryCast(VersionToken, Dictionary(Of String, Object))
         If VersionData IsNot Nothing Then
             Dim VersionName = GetString(VersionData, "Name")
             If Not String.IsNullOrWhiteSpace(VersionName) Then Info.McVersion = VersionName

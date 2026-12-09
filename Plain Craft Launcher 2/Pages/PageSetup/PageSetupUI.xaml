@@ -90,6 +90,26 @@
                             <local:MyRadioBox local:SettingService.Key="UiLauncherTheme" local:SettingService.Value="14" 
                                               Grid.Column="5" Grid.Row="2" Text="自定义" x:Name="RadioLauncherTheme14" IsEnabled="False" ToolTip="需要解锁五个隐藏主题" ToolTipService.ShowOnDisabled="True" />
                         </Grid>
+                        <Grid Height="28" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ThemeDarkenName" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" Text="主题暗度" Margin="0,0,20,0" />
+                            <local:MySlider local:SettingService.Key="UiLauncherDarken" MaxValue="40" ValueByKey="1" Grid.Column="1" />
+                        </Grid>
+                        <Grid Height="28" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="ThemeModeName" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" Text="外观模式" Margin="0,0,20,0" />
+                            <local:MyComboBox local:SettingService.Key="UiThemeMode" Grid.Column="1">
+                                <local:MyComboBoxItem local:SettingService.Value="0" Content="跟随系统" />
+                                <local:MyComboBoxItem local:SettingService.Value="1" Content="浅色" />
+                                <local:MyComboBoxItem local:SettingService.Value="2" Content="深色" />
+                            </local:MyComboBox>
+                        </Grid>
                         <local:MyCheckBox local:SettingService.Key="UiLauncherLogo" Text="打开启动器时显示 PCL 图标" Margin="-1,0,0,1" Height="22" />
                     </StackPanel>
                     <Border Background="#DDDDDDDD" Margin="-8,23,-5,28" CornerRadius="4" Name="PanLauncherHide" Visibility="Collapsed">
@@ -100,6 +120,157 @@
                         </StackPanel>
                     </Border>
                 </Grid>
+            </local:MyCard>
+            <local:MyCard x:Name="CardStyle" Margin="0,0,0,15" Title="卡片外观">
+                <StackPanel Margin="25,40,25,20">
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="不透明度" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiCardOpacity" MaxValue="1000" ValueByKey="10" Grid.Column="1" />
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="边缘模糊" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiCardBlur" MaxValue="20" ValueByKey="1" Grid.Column="1" />
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="圆角" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiCardRadius" MaxValue="20" ValueByKey="1" Grid.Column="1" />
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="按钮边框" Margin="0,0,25,0" />
+                        <local:MyComboBox local:SettingService.Key="UiButtonBorder" Grid.Column="1">
+                            <local:MyComboBoxItem local:SettingService.Value="0" Content="跟随主题" />
+                            <local:MyComboBoxItem local:SettingService.Value="1" Content="深灰" />
+                            <local:MyComboBoxItem local:SettingService.Value="2" Content="浅灰" />
+                            <local:MyComboBoxItem local:SettingService.Value="3" Content="白色" />
+                            <local:MyComboBoxItem local:SettingService.Value="4" Content="绿色" />
+                            <local:MyComboBoxItem local:SettingService.Value="5" Content="透明" />
+                        </local:MyComboBox>
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="按钮背景" Margin="0,0,25,0" />
+                        <local:MyComboBox local:SettingService.Key="UiButtonBackground" Grid.Column="1">
+                            <local:MyComboBoxItem local:SettingService.Value="0" Content="跟随主题" />
+                            <local:MyComboBoxItem local:SettingService.Value="1" Content="透明" />
+                            <local:MyComboBoxItem local:SettingService.Value="2" Content="深灰" />
+                            <local:MyComboBoxItem local:SettingService.Value="3" Content="浅灰" />
+                            <local:MyComboBoxItem local:SettingService.Value="4" Content="绿色" />
+                            <local:MyComboBoxItem local:SettingService.Value="5" Content="白色" />
+                        </local:MyComboBox>
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="提示框透明度" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiTooltipOpacity" MaxValue="1000" ValueByKey="10" Grid.Column="1" />
+                    </Grid>
+                    <TextBlock Text="提示框背景跟随明暗模式，透明度可调。" FontSize="11"
+                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard x:Name="CardButtonStyle" Margin="0,0,0,15" Title="按钮外观">
+                <StackPanel Margin="25,40,25,20">
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="圆角" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiButtonRadius" MaxValue="15" ValueByKey="1" Grid.Column="1" />
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="边框粗细" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiButtonBorderThickness" MaxValue="3" ValueByKey="1" Grid.Column="1" />
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="按钮字号" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiButtonFontSize" MaxValue="18" ValueByKey="1" Grid.Column="1" />
+                    </Grid>
+                    <TextBlock Text="按钮边框颜色和背景色在上面的“卡片外观”里调整。" FontSize="11"
+                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard x:Name="CardFont" Margin="0,0,0,15" Title="字体与缩放">
+                <StackPanel Margin="25,40,25,20">
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="界面字体" Margin="0,0,25,0" />
+                        <local:MyComboBox local:SettingService.Key="UiFontFamily" Grid.Column="1">
+                            <local:MyComboBoxItem local:SettingService.Value="0" Content="微软雅黑 UI" />
+                            <local:MyComboBoxItem local:SettingService.Value="1" Content="微软雅黑" />
+                            <local:MyComboBoxItem local:SettingService.Value="2" Content="Segoe UI" />
+                            <local:MyComboBoxItem local:SettingService.Value="3" Content="等线" />
+                            <local:MyComboBoxItem local:SettingService.Value="4" Content="宋体" />
+                            <local:MyComboBoxItem local:SettingService.Value="5" Content="像素体（中文点阵）" />
+                            <local:MyComboBoxItem local:SettingService.Value="6" Content="Minecraft 像素体" />
+                            <local:MyComboBoxItem local:SettingService.Value="7" Content="破晓像素（12px）" />
+                        </local:MyComboBox>
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="字体颜色" Margin="0,0,25,0" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <local:MyComboBox local:SettingService.Key="UiTextColor" Width="150">
+                                <local:MyComboBoxItem local:SettingService.Value="0" Content="跟随主题" />
+                                <local:MyComboBoxItem local:SettingService.Value="1" Content="纯黑" />
+                                <local:MyComboBoxItem local:SettingService.Value="2" Content="纯白" />
+                                <local:MyComboBoxItem local:SettingService.Value="3" Content="浅灰" />
+                                <local:MyComboBoxItem local:SettingService.Value="4" Content="浅绿" />
+                                <local:MyComboBoxItem local:SettingService.Value="5" Content="自定义" />
+                            </local:MyComboBox>
+                            <local:MyButton x:Name="BtnCustomTextColor" Text="自定义" Height="27" Padding="10,0,10,0"
+                                            Margin="8,0,0,0" Click="BtnCustomTextColor_Click" />
+                            <Border x:Name="TextColorPreview" Width="26" Height="26" CornerRadius="4"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ColorBrushGray4}"
+                                    Margin="8,0,0,0" Background="{DynamicResource ColorBrush1}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="CardStyleName" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="字号" Margin="0,0,25,0" />
+                        <local:MySlider local:SettingService.Key="UiTextSize" MaxValue="130" ValueByKey="5" Grid.Column="1" />
+                    </Grid>
+                    <TextBlock Text="字号只调整文字，不改变控件布局。" FontSize="11"
+                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                </StackPanel>
             </local:MyCard>
             <local:MyCard x:Name="CardBackground" Margin="0,0,0,15" Title="背景图片">
                 <StackPanel Margin="25,40,25,20">

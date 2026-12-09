@@ -99,9 +99,13 @@ Public Class PageLaunchRight
             Sub()
                 If Not ReferenceEquals(Instance, _StatsInstance) Then Return
                 LabStatsPlayTime.Text = If(CurrentPlay.TotalSeconds >= 1, FormatDuration(CurrentPlay), "暂无记录")
-                LabStatsTotalTime.Text = "总游玩：" & FormatDuration(Summary.Total)
-                LabStatsRecent.Text = "最近 7 天：" & FormatDuration(Summary.Recent) & " · " & Summary.RecentCount & " 次"
-                LabStatsLaunches.Text = "总启动：" & Summary.Launches & " 次 · 上次：" & FormatRelative(Summary.LastEndedAt)
+                LabStatsTotalTime.Text = If(Summary.Total > TimeSpan.Zero, "总游玩：" & FormatDuration(Summary.Total), "总游玩：暂无记录")
+                LabStatsRecent.Text = If(Summary.Recent > TimeSpan.Zero,
+                    "最近 7 天：" & FormatDuration(Summary.Recent) & " · " & Summary.RecentCount & " 次",
+                    "最近 7 天：暂无记录")
+                LabStatsLaunches.Text = If(Summary.Launches > 0,
+                    "总启动：" & Summary.Launches & " 次 · 上次：" & FormatRelative(Summary.LastEndedAt),
+                    "总启动：暂无记录")
                 LabStatsVersions.Text = VersionCount.ToString()
                 LabStatsMods.Text = ModCount.ToString()
                 LabStatsSaves.Text = Saves.Count.ToString()

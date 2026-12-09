@@ -4,6 +4,7 @@ Public Class PageSetupUI
         '重复加载部分
         PanBack.ScrollToHome()
         ThemeCheckAll(True)
+        UnlockHiddenThemes()
         If ThemeDontClick <> 0 Then
             Dim NewText As String = Nothing
             Select Case ThemeDontClick
@@ -28,7 +29,7 @@ Public Class PageSetupUI
 
         SliderLoad()
 
-        If BuildType = BuildTypes.Release Then PanLauncherHide.Visibility = Visibility.Visible
+        If BuildType = BuildTypes.Release Then PanLauncherHide.Visibility = Visibility.Collapsed
 
         '设置解锁
         If Not RadioLauncherTheme8.IsEnabled Then LabLauncherTheme8Copy.ToolTip = $"累积赞助达到 ¥23.33 后，在爱发电私信发送【土豆 {Identify}】以解锁。" & vbCrLf & "右键打开赞助页面，如果觉得 PCL 做得还不错就支持一下吧 =w=！"
@@ -36,8 +37,58 @@ Public Class PageSetupUI
         If Not RadioLauncherTheme9.IsEnabled Then LabLauncherTheme9Copy.ToolTip = "· 反馈一个 Bug，在标记为 [完成] 后回复识别码要求解锁（右键打开反馈页面）" & vbCrLf & "· 提交一个 Pull Request 或主页预设，在标记为 [完成] 后回复识别码要求解锁"
         RadioLauncherTheme9.ToolTip = "· 反馈一个 Bug，在标记为 [完成] 后回复识别码要求解锁" & vbCrLf & "· 提交一个 Pull Request 或主页预设，在标记为 [完成] 后回复识别码要求解锁"
         '极客蓝的处理在 ThemeCheck 中
-
+        UnlockHiddenThemes()
+        RefreshTextColorPreview()
     End Sub
+    Private Sub BtnCustomTextColor_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnCustomTextColor.Click
+        Try
+            Using Dialog As New System.Windows.Forms.ColorDialog()
+                Dialog.FullOpen = True
+                Try
+                    Dim Initial = CType(System.Windows.Media.ColorConverter.ConvertFromString(Settings.Get(Of String)("UiTextColorCustom")), System.Windows.Media.Color)
+                    Dialog.Color = System.Drawing.Color.FromArgb(Initial.R, Initial.G, Initial.B)
+                Catch
+                End Try
+                If Dialog.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
+                Dim Chosen = Dialog.Color
+                Dim Hex = $"#{Chosen.R:X2}{Chosen.G:X2}{Chosen.B:X2}"
+                Settings.Set("UiTextColorCustom", Hex)
+                Settings.Set("UiTextColor", 5)
+                TextColorPreview.Background = New SolidColorBrush(System.Windows.Media.Color.FromRgb(Chosen.R, Chosen.G, Chosen.B))
+            End Using
+        Catch ex As Exception
+            Logger.Error(ex, "选择字体颜色失败")
+        End Try
+    End Sub
+
+    Private Sub RefreshTextColorPreview()
+        If TextColorPreview Is Nothing Then Return
+        Try
+            If Settings.Get(Of Integer)("UiTextColor") = 5 Then
+                TextColorPreview.Background = New SolidColorBrush(CType(System.Windows.Media.ColorConverter.ConvertFromString(Settings.Get(Of String)("UiTextColorCustom")), System.Windows.Media.Color))
+            Else
+                TextColorPreview.SetResourceReference(Border.BackgroundProperty, "ColorBrush1")
+            End If
+        Catch
+        End Try
+    End Sub
+
+    Private Sub UnlockHiddenThemes()
+        PanLauncherHide.Visibility = Visibility.Collapsed
+        RadioLauncherTheme5Gray.Visibility = Visibility.Collapsed
+        LabLauncherTheme5Unlock.Visibility = Visibility.Collapsed
+        LabLauncherTheme8Copy.Visibility = Visibility.Collapsed
+        LabLauncherTheme9Copy.Visibility = Visibility.Collapsed
+        LabLauncherTheme11Click.Visibility = Visibility.Collapsed
+        For Each Radio In {
+            RadioLauncherTheme5, RadioLauncherTheme12, RadioLauncherTheme6, RadioLauncherTheme7,
+            RadioLauncherTheme13, RadioLauncherTheme8, RadioLauncherTheme9, RadioLauncherTheme10,
+            RadioLauncherTheme11, RadioLauncherTheme14}
+            Radio.IsEnabled = True
+            Radio.Opacity = 1
+        Next
+    End Sub
+
     Public Sub Refresh()
         Try
             SettingService.RefreshSettings(Me)

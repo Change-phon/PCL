@@ -65,6 +65,10 @@ Public Class PageLoginMs
     End Function
 
     Private Sub BtnLogin_Click(sender As Object, e As EventArgs) Handles BtnLogin.Click
+        If String.IsNullOrWhiteSpace(OAuthClientId) Then
+            Hint("源码版未配置微软登录 Client ID，正版登录不可用。", HintType.Red)
+            Return
+        End If
         ComboAccounts.IsEnabled = False
         BtnLogin.IsEnabled = False
         BtnLogin.Text = "0%"
