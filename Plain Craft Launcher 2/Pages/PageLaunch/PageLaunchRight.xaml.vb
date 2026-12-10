@@ -1,4 +1,5 @@
 Imports System.Windows.Threading
+Imports System.Windows.Input
 
 Public Class PageLaunchRight
     Implements IRefreshable, IDispatcherUnhandledException
@@ -28,6 +29,7 @@ Public Class PageLaunchRight
     Private _AllSaves As New List(Of SaveInfo)
     Private _CachedSaves As List(Of SaveInfo) = Nothing
     Private _CachedSavesPath As String = ""
+    Private _SelectedSave As SaveInfo = Nothing
     Private ReadOnly _SizeCache As New Dictionary(Of String, Long)
     Private _ShowAllSaves As Boolean = False
     Private _ShowMoreStats As Boolean = False
@@ -80,8 +82,13 @@ Public Class PageLaunchRight
             LabStatsLongest.Text = "—"
             LabStatsCrashes.Text = "0"
             LabSavesTitle.Text = "存档"
+            LabMonthTotal.Text = ""
+            LabHeatmapSummary.Text = ""
             PanSaves.Children.Clear()
             PanWeekChart.Children.Clear()
+            PanMonthChart.Children.Clear()
+            PanHeatmap.Children.Clear()
+            PanSaveDetail.Visibility = Visibility.Collapsed
             LabNoSaves.Visibility = Visibility.Visible
             BtnSavesMore.Visibility = Visibility.Collapsed
             Return
@@ -132,6 +139,7 @@ Public Class PageLaunchRight
             Dim TodayMinutes As Double = 0
             Dim WeekStart = Date.Today.AddDays(-6)
             Dim WeekMinutes(6) As Double
+            Dim DailyMinutes As New Dictionary(Of Date, Double)
             Dim Longest As TimeSpan
             Dim Crashes As Integer = 0
             For Each Session In Sessions
@@ -140,13 +148,22 @@ Public Class PageLaunchRight
                     Continue For
                 End If
                 If Session.Duration <= TimeSpan.Zero Then Continue For
+                If Not String.Equals(Session.InstanceName, Instance.Name, StringComparison.OrdinalIgnoreCase) Then Continue For
                 If Session.Duration > Longest Then Longest = Session.Duration
                 If Session.EndedAt.Date = Date.Today Then TodayMinutes += Session.Duration.TotalMinutes
                 Dim DayIndex = (Session.EndedAt.Date - WeekStart).Days
                 If DayIndex >= 0 AndAlso DayIndex <= 6 Then WeekMinutes(DayIndex) += Session.Duration.TotalMinutes
+                AddSessionToDaily(DailyMinutes, Session.StartedAt, Session.EndedAt)
             Next
             Dim WeekTotal = WeekMinutes.Sum()
             Dim Average = If(Summary.Count > 0, TimeSpan.FromTicks(Summary.Total.Ticks \ Summary.Count), TimeSpan.Zero)
+            Dim MonthMinutes As Double = 0
+            For i = 0 To 29
+                Dim Value As Double = 0
+                If DailyMinutes.TryGetValue(Date.Today.AddDays(i - 29), Value) Then MonthMinutes += Value
+            Next
+            Dim HeatmapDays = DailyMinutes.Values.Where(Function(v) v > 0).Count()
+            Dim HeatmapTotal = DailyMinutes.Values.Sum()
 
             RunInUi(
             Sub()
@@ -159,6 +176,8 @@ Public Class PageLaunchRight
                 LabStatsLaunches.Text = If(Summary.Launches > 0, Summary.Launches & " 次", "—")
                 LabStatsAverage.Text = If(Average > TimeSpan.Zero, FormatDuration(Average), "—")
                 LabWeekTotal.Text = If(WeekTotal > 0, "近 7 天 " & FormatDuration(TimeSpan.FromMinutes(WeekTotal)), "近 7 天暂无记录")
+                LabMonthTotal.Text = If(MonthMinutes > 0, "共 " & FormatDuration(TimeSpan.FromMinutes(MonthMinutes)), "暂无记录")
+                LabHeatmapSummary.Text = If(HeatmapTotal > 0, $"{HeatmapDays} 天 · 共 " & FormatDuration(TimeSpan.FromMinutes(HeatmapTotal)), "暂无记录")
                 LabStatsVersions.Text = VersionCount.ToString()
                 LabStatsMods.Text = ModCount.ToString()
                 LabStatsSaves.Text = Saves.Count.ToString()
@@ -168,6 +187,8 @@ Public Class PageLaunchRight
                 _AllSaves = Saves
                 LabSavesTitle.Text = If(Saves.Count > 0, $"存档 · {Saves.Count}", "存档")
                 RenderWeekChart(WeekStart, WeekMinutes)
+                RenderMonthChart(DailyMinutes)
+                RenderHeatmap(DailyMinutes)
                 RenderSaves()
             End Sub)
 
@@ -237,14 +258,131 @@ Public Class PageLaunchRight
         PanWeekChart.Children.Add(Root)
     End Sub
 
+    Private Sub AddSessionToDaily(Daily As Dictionary(Of Date, Double), StartTime As Date, EndTime As Date)
+        If StartTime = Date.MinValue OrElse EndTime <= StartTime Then Return
+        Dim Cursor = StartTime
+        Do
+            Dim DayEnd = Cursor.Date.AddDays(1)
+            Dim SegmentEnd = If(EndTime < DayEnd, EndTime, DayEnd)
+            Dim Minutes = (SegmentEnd - Cursor).TotalMinutes
+            If Minutes > 0 Then
+                Dim OldValue As Double = 0
+                Daily.TryGetValue(Cursor.Date, OldValue)
+                Daily(Cursor.Date) = OldValue + Minutes
+            End If
+            Cursor = DayEnd
+        Loop While Cursor < EndTime
+    End Sub
+
+    Private Sub RenderMonthChart(Daily As Dictionary(Of Date, Double))
+        PanMonthChart.Children.Clear()
+        Dim Root As New Grid()
+        For i = 0 To 29
+            Root.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(1, GridUnitType.Star)})
+        Next
+        Dim Values(29) As Double
+        Dim MaxValue As Double = 1
+        For i = 0 To 29
+            Dim Value As Double = 0
+            Dim Day = Date.Today.AddDays(i - 29)
+            If Daily.TryGetValue(Day, Value) Then Values(i) = Value
+            If Values(i) > MaxValue Then MaxValue = Values(i)
+        Next
+        For i = 0 To 29
+            Dim Cell As New Grid With {.Margin = New Thickness(1, 0, 1, 0)}
+            Cell.RowDefinitions.Add(New RowDefinition With {.Height = New GridLength(62)})
+            Cell.RowDefinitions.Add(New RowDefinition With {.Height = GridLength.Auto})
+
+            Dim Track As New Border With {.CornerRadius = New CornerRadius(2), .Opacity = 0.55}
+            Track.SetResourceReference(Border.BackgroundProperty, "ColorBrush6")
+            Cell.Children.Add(Track)
+
+            Dim Bar As New Border With {
+                .CornerRadius = New CornerRadius(2),
+                .VerticalAlignment = VerticalAlignment.Bottom,
+                .Margin = New Thickness(2, 0, 2, 0),
+                .Height = Math.Max(3, 58 * Values(i) / MaxValue)
+            }
+            Bar.SetResourceReference(Border.BackgroundProperty, If(Values(i) > 0, "ColorBrush4", "ColorBrush7"))
+            Bar.ToolTip = Date.Today.AddDays(i - 29).ToString("MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Values(i)))
+            Cell.Children.Add(Bar)
+
+            If i Mod 5 = 4 OrElse i = 0 Then
+                Dim Label As New TextBlock With {
+                    .Text = Date.Today.AddDays(i - 29).ToString("MM/dd"),
+                    .FontSize = 9, .HorizontalAlignment = HorizontalAlignment.Center,
+                    .Margin = New Thickness(0, 3, 0, 0)
+                }
+                Label.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray3")
+                Grid.SetRow(Label, 1)
+                Cell.Children.Add(Label)
+            End If
+
+            Grid.SetColumn(Cell, i)
+            Root.Children.Add(Cell)
+        Next
+        PanMonthChart.Children.Add(Root)
+    End Sub
+
+    Private Sub RenderHeatmap(Daily As Dictionary(Of Date, Double))
+        PanHeatmap.Children.Clear()
+        Dim EndDate = Date.Today
+        Dim StartDate = EndDate.AddDays(-364)
+        Dim FirstSunday = StartDate.AddDays(-CInt(StartDate.DayOfWeek))
+        Dim Weeks = CInt(Math.Floor((EndDate - FirstSunday).TotalDays / 7)) + 1
+        Dim Root As New Grid With {.HorizontalAlignment = HorizontalAlignment.Left}
+        For i = 0 To Weeks - 1
+            Root.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(12)})
+        Next
+        For i = 0 To 6
+            Root.RowDefinitions.Add(New RowDefinition With {.Height = New GridLength(13)})
+        Next
+        For Week = 0 To Weeks - 1
+            For DayOfWeek = 0 To 6
+                Dim Day = FirstSunday.AddDays(Week * 7 + DayOfWeek)
+                If Day < StartDate OrElse Day > EndDate Then Continue For
+                Dim Value As Double = 0
+                Daily.TryGetValue(Day, Value)
+                Dim Cell As New Border With {
+                    .Width = 10, .Height = 10, .CornerRadius = New CornerRadius(2),
+                    .Margin = New Thickness(1), .ToolTip = Day.ToString("yyyy-MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Value))
+                }
+                If Value <= 0 Then
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush6")
+                    Cell.Opacity = 0.55
+                ElseIf Value < 30 Then
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
+                    Cell.Opacity = 0.5
+                ElseIf Value < 90 Then
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
+                    Cell.Opacity = 0.8
+                Else
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush4")
+                    Cell.Opacity = 0.95
+                End If
+                Grid.SetColumn(Cell, Week)
+                Grid.SetRow(Cell, DayOfWeek)
+                Root.Children.Add(Cell)
+            Next
+        Next
+        PanHeatmap.Width = Weeks * 12
+        PanHeatmap.Height = 7 * 13
+        PanHeatmap.Children.Add(Root)
+    End Sub
+
     Private Sub RenderSaves()
         PanSaves.Children.Clear()
         If _AllSaves.Count = 0 Then
+            _SelectedSave = Nothing
+            PanSaveDetail.Visibility = Visibility.Collapsed
             LabNoSaves.Visibility = Visibility.Visible
             BtnSavesMore.Visibility = Visibility.Collapsed
             Return
         End If
         LabNoSaves.Visibility = Visibility.Collapsed
+        If _SelectedSave Is Nothing OrElse Not _AllSaves.Any(Function(s) s.FolderName = _SelectedSave.FolderName) Then
+            _SelectedSave = _AllSaves.First()
+        End If
         Dim ShowCount = If(_ShowAllSaves, _AllSaves.Count, Math.Min(3, _AllSaves.Count))
         For i = 0 To ShowCount - 1
             Dim Save = _AllSaves(i)
@@ -255,7 +393,7 @@ Public Class PageLaunchRight
                 .Margin = New Thickness(0, 0, 0, 6)
             }
             Row.SetResourceReference(Border.BackgroundProperty, "ColorBrush8")
-            Row.SetResourceReference(Border.BorderBrushProperty, "ColorBrush7")
+            Row.SetResourceReference(Border.BorderBrushProperty, If(String.Equals(_SelectedSave?.FolderName, Save.FolderName, StringComparison.OrdinalIgnoreCase), "ColorBrush3", "ColorBrush7"))
 
             Dim Body As New Grid()
             Body.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(25)})
@@ -307,11 +445,83 @@ Public Class PageLaunchRight
 
             Row.Child = Body
             Row.ToolTip = $"{Save.Name}{vbCrLf}{Save.GameMode} · {Save.McVersion}{vbCrLf}{FormatRelative(Save.LastPlayed)} · {StringUtils.FormatByteSize(Save.Size)}"
+            Row.Cursor = Cursors.Hand
+            AddHandler Row.MouseLeftButtonUp, Sub(sender, e) SelectSave(Save)
             PanSaves.Children.Add(Row)
         Next
         BtnSavesMore.Visibility = If(_AllSaves.Count > 3, Visibility.Visible, Visibility.Collapsed)
         BtnSavesMore.Text = If(_ShowAllSaves, "收起", "展开全部")
+        ShowSaveDetail()
     End Sub
+
+    Private Sub SelectSave(Save As SaveInfo)
+        _SelectedSave = Save
+        RenderSaves()
+    End Sub
+
+    Private Sub ShowSaveDetail()
+        If _SelectedSave Is Nothing Then
+            PanSaveDetail.Visibility = Visibility.Collapsed
+            Return
+        End If
+        Dim Save = _SelectedSave
+        PanSaveDetail.Visibility = Visibility.Visible
+        LabSaveDetailName.Text = Save.Name
+        LabSaveDetailMeta.Text = $"{Save.GameMode} · {Save.McVersion} · {FormatRelative(Save.LastPlayed)} · {StringUtils.FormatByteSize(Save.Size)}"
+        LabSavePlayer.Text = If(String.IsNullOrWhiteSpace(Save.PlayerUuid), "", "玩家 " & Save.PlayerUuid.Substring(0, Math.Min(8, Save.PlayerUuid.Length)))
+        LabSavePlayTime.Text = If(Save.Stats.PlayTime > TimeSpan.Zero, FormatDuration(Save.Stats.PlayTime), "—")
+        LabSaveWalk.Text = FormatDistance(Save.Stats.WalkCm)
+        LabSaveJump.Text = FormatCount(Save.Stats.Jump)
+        LabSaveDeaths.Text = FormatCount(Save.Stats.Deaths)
+        LabSaveMined.Text = FormatCount(Save.Stats.Mined)
+        LabSaveKills.Text = FormatCount(Save.Stats.MobKills)
+
+        Dim Total = Math.Max(1, Save.TotalAchievements)
+        PanAchievementBar.Maximum = Total
+        PanAchievementBar.Value = Math.Min(Save.CompletedAchievements, Total)
+        LabSaveAchievementProgress.Text = $"{Save.CompletedAchievements} / {Save.TotalAchievements}"
+
+        PanAchievements.Children.Clear()
+        Dim Recent = Save.Achievements.
+            Where(Function(a) a.UnlockedAt <> Date.MinValue).
+            OrderByDescending(Function(a) a.UnlockedAt).
+            Take(4).ToList()
+        If Recent.Count = 0 AndAlso Save.Stats.PlayTime = TimeSpan.Zero Then
+            LabNoSaveData.Visibility = Visibility.Visible
+        Else
+            LabNoSaveData.Visibility = Visibility.Collapsed
+        End If
+        For Each Item In Recent
+            Dim Row As New Grid With {.Margin = New Thickness(0, 0, 0, 5)}
+            Row.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(1, GridUnitType.Star)})
+            Row.ColumnDefinitions.Add(New ColumnDefinition With {.Width = GridLength.Auto})
+            Dim Title As New TextBlock With {
+                .Text = Item.Title, .FontSize = 10,
+                .TextTrimming = TextTrimming.CharacterEllipsis
+            }
+            Title.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush2")
+            Dim TimeText As New TextBlock With {
+                .Text = Item.UnlockedAt.ToString("MM-dd HH:mm"), .FontSize = 9,
+                .Margin = New Thickness(8, 0, 0, 0)
+            }
+            TimeText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray4")
+            Grid.SetColumn(TimeText, 1)
+            Row.Children.Add(Title)
+            Row.Children.Add(TimeText)
+            PanAchievements.Children.Add(Row)
+        Next
+    End Sub
+
+    Private Function FormatDistance(Cm As Long) As String
+        If Cm <= 0 Then Return "—"
+        If Cm >= 100000 Then Return (Cm / 100000.0).ToString("0.0") & " km"
+        Return Cm.ToString("N0") & " m"
+    End Function
+
+    Private Function FormatCount(Value As Long) As String
+        If Value <= 0 Then Return "—"
+        Return Value.ToString("N0")
+    End Function
 
     Private Sub BtnSavesMore_Click(sender As Object, e As EventArgs) Handles BtnSavesMore.Click
         _ShowAllSaves = Not _ShowAllSaves

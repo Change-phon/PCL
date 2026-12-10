@@ -272,6 +272,20 @@
                                Foreground="{DynamicResource ColorBrushGray4}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard x:Name="CardConfig" Margin="0,0,0,15" Title="配置导入导出">
+                <StackPanel Margin="21,38,21,20">
+                    <TextBlock Text="只导出界面、主题、字体、卡片和按钮设置。不会包含账号、游戏路径或启动参数。"
+                               FontSize="11" Foreground="{DynamicResource ColorBrushGray4}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <local:MyButton x:Name="BtnExportUiConfig" Text="导出 UI 配置" Height="30" MinWidth="110"
+                                        Margin="0,0,10,0" Click="BtnExportUiConfig_Click" />
+                        <local:MyButton x:Name="BtnImportUiConfig" Text="导入 UI 配置" Height="30" MinWidth="110"
+                                        Click="BtnImportUiConfig_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="LabUiConfigStatus" Text="" FontSize="10"
+                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,9,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard x:Name="CardBackground" Margin="0,0,0,15" Title="背景图片">
                 <StackPanel Margin="25,40,25,20">
                     <Grid x:Name="PanBackgroundSuit" Height="28" Margin="0,0,0,10" Visibility="Collapsed">

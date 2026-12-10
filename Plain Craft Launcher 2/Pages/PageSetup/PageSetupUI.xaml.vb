@@ -662,4 +662,71 @@ Refresh:
         SliderBackgroundBlur.GetHintText = Function(v) v & " 像素"
     End Sub
 
+    Private Function IsUiConfigKey(Key As String) As Boolean
+        If Not Key.StartsWith("Ui", StringComparison.Ordinal) Then Return False
+        If Key.StartsWith("UiCustom", StringComparison.Ordinal) Then Return False
+        If Key.StartsWith("UiHidden", StringComparison.Ordinal) Then Return False
+        Return True
+    End Function
+
+    Private Sub BtnExportUiConfig_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnExportUiConfig.Click
+        Using Dialog As New System.Windows.Forms.SaveFileDialog()
+            Dialog.Title = "导出 PCL UI 配置"
+            Dialog.Filter = "PCL UI 配置|*.pclui|文本文件|*.txt"
+            Dialog.FileName = "PCL-UI.pclui"
+            If Dialog.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
+            Try
+                Dim Lines As New List(Of String) From {"# PCL UI config; only Ui* settings"}
+                For Each Pair In Settings.Entries
+                    Dim Key = Pair.Key
+                    If Not IsUiConfigKey(Key) Then Continue For
+                    If Pair.Value.Encrypted Then Continue For
+                    Try
+                        Lines.Add(Key & ":" & Settings.Get(Key)?.ToString())
+                    Catch
+                    End Try
+                Next
+                IO.File.WriteAllLines(Dialog.FileName, Lines, New Text.UTF8Encoding(False))
+                LabUiConfigStatus.Text = $"已导出 {Lines.Count - 1} 项 UI 配置。"
+                Hint("UI 配置已导出。", HintType.Green)
+            Catch ex As Exception
+                LabUiConfigStatus.Text = "导出失败：" & ex.Message
+                Hint("导出失败：" & ex.Message, HintType.Red)
+            End Try
+        End Using
+    End Sub
+
+    Private Sub BtnImportUiConfig_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnImportUiConfig.Click
+        Using Dialog As New System.Windows.Forms.OpenFileDialog()
+            Dialog.Title = "导入 PCL UI 配置"
+            Dialog.Filter = "PCL UI 配置|*.pclui;*.txt|所有文件|*.*"
+            If Dialog.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
+            Try
+                Dim Count = 0
+                For Each Line In IO.File.ReadAllLines(Dialog.FileName, Text.Encoding.UTF8)
+                    If String.IsNullOrWhiteSpace(Line) OrElse Line.TrimStart().StartsWith("#") Then Continue For
+                    Dim Split = Line.IndexOf(":"c)
+                    If Split <= 0 Then Continue For
+                    Dim Key = Line.Substring(0, Split).Trim()
+                    Dim Value = Line.Substring(Split + 1).Trim()
+                    If Not IsUiConfigKey(Key) OrElse Not Settings.Entries.ContainsKey(Key) Then Continue For
+                    If Settings.Entries(Key).Encrypted Then Continue For
+                    Try
+                        Settings.SetSafe(Key, Value)
+                        Count += 1
+                    Catch ex As Exception
+                        Logger.Warn(ex, $"导入 UI 配置失败：{Key}")
+                    End Try
+                Next
+                ThemeRefresh()
+                ApplyFontStyle()
+                LabUiConfigStatus.Text = $"已导入 {Count} 项 UI 配置。"
+                Hint($"已导入 {Count} 项 UI 配置。", HintType.Green)
+            Catch ex As Exception
+                LabUiConfigStatus.Text = "导入失败：" & ex.Message
+                Hint("导入失败：" & ex.Message, HintType.Red)
+            End Try
+        End Using
+    End Sub
+
 End Class

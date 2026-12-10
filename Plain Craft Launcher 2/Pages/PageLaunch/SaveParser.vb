@@ -1,6 +1,7 @@
 Imports System.IO
 Imports System.IO.Compression
 Imports System.Text
+Imports Newtonsoft.Json.Linq
 
 Public Class SaveInfo
     Public Property FolderName As String
@@ -10,6 +11,29 @@ Public Class SaveInfo
     Public Property LastPlayed As Date
     Public Property Size As Long
     Public Property IsHardcore As Boolean
+    Public Property PlayerUuid As String
+    Public Property Stats As New SaveStats()
+    Public Property Achievements As New List(Of AchievementInfo)
+    Public Property CompletedAchievements As Integer
+    Public Property TotalAchievements As Integer
+End Class
+
+Public Class SaveStats
+    Public Property PlayTime As TimeSpan
+    Public Property WalkCm As Long
+    Public Property Jump As Long
+    Public Property Deaths As Long
+    Public Property MobKills As Long
+    Public Property PlayerKills As Long
+    Public Property DamageDealt As Long
+    Public Property Mined As Long
+End Class
+
+Public Class AchievementInfo
+    Public Property Id As String
+    Public Property Title As String
+    Public Property UnlockedAt As Date
+    Public Property Done As Boolean
 End Class
 
 ''' <summary>
@@ -44,6 +68,11 @@ Public Module SaveParser
                 If Info.McVersion = "未知" AndAlso Instance.Version IsNot Nothing Then
                     Info.McVersion = Instance.Version.VanillaName
                 End If
+                Try
+                    ApplyPlayersData(Info, Folder)
+                Catch ex As Exception
+                    Logger.Warn(ex, $"解析存档玩家数据失败：{Folder}")
+                End Try
                 Try
                     For Each FileItem In DirectoryUtils.EnumerateFiles(Folder, True)
                         Try
@@ -90,6 +119,175 @@ Public Module SaveParser
             If Not String.IsNullOrWhiteSpace(VersionName) Then Info.McVersion = VersionName
         End If
     End Sub
+
+    Private Sub ApplyPlayersData(Info As SaveInfo, SaveFolder As String)
+        Dim StatsRoot = FindDataFolder(SaveFolder, "stats")
+        Dim AdvancementsRoot = FindDataFolder(SaveFolder, "advancements")
+        If StatsRoot Is Nothing AndAlso AdvancementsRoot Is Nothing Then Return
+
+        Dim Uuids As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        If StatsRoot IsNot Nothing Then
+            For Each FileItem In DirectoryUtils.EnumerateFiles(StatsRoot)
+                Uuids.Add(Path.GetFileNameWithoutExtension(FileItem))
+            Next
+        End If
+        If AdvancementsRoot IsNot Nothing Then
+            For Each FileItem In DirectoryUtils.EnumerateFiles(AdvancementsRoot)
+                Uuids.Add(Path.GetFileNameWithoutExtension(FileItem))
+            Next
+        End If
+        If Uuids.Count = 0 Then Return
+
+        Dim BestUuid As String = Nothing
+        Dim BestPlay As Long = -1
+        For Each Uuid In Uuids
+            Dim StatsFile = FindPlayerFile(StatsRoot, Uuid)
+            If StatsFile Is Nothing Then Continue For
+            Try
+                Dim J = JObject.Parse(FileUtils.ReadAsString(StatsFile))
+                Dim Custom = TryCast(J("stats")?("minecraft:custom"), JObject)
+                Dim Ticks = GetLongToken(Custom, "minecraft:play_time")
+                If Ticks > BestPlay Then
+                    BestPlay = Ticks
+                    BestUuid = Uuid
+                End If
+            Catch
+            End Try
+        Next
+        If BestUuid Is Nothing Then BestUuid = Uuids.First()
+        Info.PlayerUuid = BestUuid
+
+        Dim PlayerStatsFile = FindPlayerFile(StatsRoot, BestUuid)
+        If PlayerStatsFile IsNot Nothing Then
+            Try
+                Dim J = JObject.Parse(FileUtils.ReadAsString(PlayerStatsFile))
+                Dim Stats = TryCast(J("stats"), JObject)
+                If Stats IsNot Nothing Then
+                    Dim Custom = TryCast(Stats("minecraft:custom"), JObject)
+                    If Custom IsNot Nothing Then
+                        Info.Stats.PlayTime = TimeSpan.FromSeconds(GetLongToken(Custom, "minecraft:play_time") / 20.0)
+                        Info.Stats.WalkCm = GetLongToken(Custom, "minecraft:walk_one_cm")
+                        Info.Stats.Jump = GetLongToken(Custom, "minecraft:jump")
+                        Info.Stats.Deaths = GetLongToken(Custom, "minecraft:deaths")
+                        Info.Stats.MobKills = GetLongToken(Custom, "minecraft:mob_kills")
+                        Info.Stats.PlayerKills = GetLongToken(Custom, "minecraft:player_kills")
+                        Info.Stats.DamageDealt = GetLongToken(Custom, "minecraft:damage_dealt")
+                    End If
+                    Dim Mined = TryCast(Stats("minecraft:mined"), JObject)
+                    If Mined IsNot Nothing Then
+                        For Each Prop In Mined.Properties()
+                            Info.Stats.Mined += GetLongToken(Mined, Prop.Name)
+                        Next
+                    End If
+                End If
+            Catch ex As Exception
+                Logger.Warn(ex, $"解析玩家统计失败：{PlayerStatsFile}")
+            End Try
+        End If
+
+        Dim PlayerAdvFile = FindPlayerFile(AdvancementsRoot, BestUuid)
+        If PlayerAdvFile IsNot Nothing Then
+            Try
+                Dim J = JObject.Parse(FileUtils.ReadAsString(PlayerAdvFile))
+                For Each Prop In J.Properties()
+                    Dim Id = Prop.Name
+                    If IsRecipeAdvancement(Id) Then Continue For
+                    Info.TotalAchievements += 1
+                    Dim Item = TryCast(Prop.Value, JObject)
+                    If Item Is Nothing Then Continue For
+                    Dim Done As Boolean = False
+                    Try
+                        Done = Item("done") IsNot Nothing AndAlso Item("done").ToObject(Of Boolean)()
+                    Catch
+                    End Try
+                    Dim UnlockedAt = Date.MinValue
+                    Dim Criteria = TryCast(Item("criteria"), JObject)
+                    If Criteria IsNot Nothing Then
+                        For Each Criterion In Criteria.Properties()
+                            Dim Parsed = ParseGameTime(Criterion.Value?.ToString())
+                            If Parsed <> Date.MinValue AndAlso (UnlockedAt = Date.MinValue OrElse Parsed < UnlockedAt) Then
+                                UnlockedAt = Parsed
+                            End If
+                        Next
+                    End If
+                    If Done Then Info.CompletedAchievements += 1
+                    If Done OrElse UnlockedAt <> Date.MinValue Then
+                        Info.Achievements.Add(New AchievementInfo With {
+                            .Id = Id,
+                            .Title = HumanizeAdvancement(Id),
+                            .Done = Done,
+                            .UnlockedAt = UnlockedAt
+                        })
+                    End If
+                Next
+                Info.Achievements = Info.Achievements.
+                    OrderByDescending(Function(a) a.UnlockedAt).
+                    ThenBy(Function(a) a.Title).
+                    ToList()
+            Catch ex As Exception
+                Logger.Warn(ex, $"解析玩家进度失败：{PlayerAdvFile}")
+            End Try
+        End If
+    End Sub
+
+    Private Function FindDataFolder(SaveFolder As String, Name As String) As String
+        Dim PlayerFolder = Path.Combine(SaveFolder, "players", Name)
+        If DirectoryUtils.Exists(PlayerFolder) Then Return PlayerFolder
+        Dim RootFolder = Path.Combine(SaveFolder, Name)
+        If DirectoryUtils.Exists(RootFolder) Then Return RootFolder
+        Return Nothing
+    End Function
+
+    Private Function FindPlayerFile(Root As String, Uuid As String) As String
+        If Root Is Nothing Then Return Nothing
+        Dim FileItem = Path.Combine(Root, Uuid & ".json")
+        If FileUtils.Exists(FileItem) Then Return FileItem
+        Return DirectoryUtils.EnumerateFiles(Root).
+            FirstOrDefault(Function(f) String.Equals(Path.GetFileNameWithoutExtension(f), Uuid, StringComparison.OrdinalIgnoreCase))
+    End Function
+
+    Private Function GetLongToken(Obj As JObject, Key As String) As Long
+        If Obj Is Nothing Then Return 0
+        Dim Token = Obj(Key)
+        If Token Is Nothing Then Return 0
+        Try
+            Return Token.ToObject(Of Long)()
+        Catch
+            Return 0
+        End Try
+    End Function
+
+    Private Function IsRecipeAdvancement(Id As String) As Boolean
+        If String.IsNullOrWhiteSpace(Id) Then Return True
+        Return Id.Contains("/recipes/") OrElse Id.Contains(":recipes/")
+    End Function
+
+    Private Function ParseGameTime(Value As String) As Date
+        If String.IsNullOrWhiteSpace(Value) Then Return Date.MinValue
+        Dim TextValue = Value.Trim()
+        '部分模组写成 +0800，DateTimeOffset 需要 +08:00
+        If TextValue.Length >= 5 Then
+            Dim Tail = TextValue.Substring(TextValue.Length - 5)
+            If (Tail.StartsWith("+") OrElse Tail.StartsWith("-")) AndAlso Not Tail.Contains(":") Then
+                TextValue = TextValue.Substring(0, TextValue.Length - 5) & Tail.Substring(0, 3) & ":" & Tail.Substring(3, 2)
+            End If
+        End If
+        Dim Result As DateTimeOffset
+        If DateTimeOffset.TryParse(TextValue, Nothing, Globalization.DateTimeStyles.AssumeLocal, Result) Then
+            Return Result.LocalDateTime
+        End If
+        Dim LocalResult As Date
+        If Date.TryParse(TextValue, LocalResult) Then Return LocalResult
+        Return Date.MinValue
+    End Function
+
+    Private Function HumanizeAdvancement(Id As String) As String
+        Dim Name = Id
+        Dim Colon = Name.IndexOf(":"c)
+        If Colon >= 0 AndAlso Colon < Name.Length - 1 Then Name = Name.Substring(Colon + 1)
+        Name = Name.Replace("/", " · ").Replace("_", " ")
+        Return Name
+    End Function
 
     Private Function ReadLevelDat(FilePath As String) As Dictionary(Of String, Object)
         Using Stream As New FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)

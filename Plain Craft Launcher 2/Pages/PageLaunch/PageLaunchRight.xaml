@@ -132,6 +132,96 @@
                                TextWrapping="Wrap" />
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard x:Name="PanInsights" Margin="0,0,0,15" Title="游玩节奏">
+                <StackPanel Margin="21,38,21,18">
+                    <Grid Margin="0,0,0,7">
+                        <TextBlock Text="近 30 天游玩时长" FontSize="12" FontWeight="Bold"
+                                   Foreground="{DynamicResource ColorBrush1}" />
+                        <TextBlock x:Name="LabMonthTotal" Text="" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource ColorBrushGray4}" />
+                    </Grid>
+                    <Grid x:Name="PanMonthChart" Height="86" />
+                    <Border Height="1" Background="{DynamicResource ColorBrush7}" Margin="0,14,0,10" />
+                    <Grid Margin="0,0,0,7">
+                        <TextBlock Text="近一年游玩热力图" FontSize="12" FontWeight="Bold"
+                                   Foreground="{DynamicResource ColorBrush1}" />
+                        <TextBlock x:Name="LabHeatmapSummary" Text="" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource ColorBrushGray4}" />
+                    </Grid>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  Height="110" Padding="0,0,0,4">
+                        <Grid x:Name="PanHeatmap" Height="104" HorizontalAlignment="Left" />
+                    </ScrollViewer>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,0">
+                        <TextBlock Text="少" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" Margin="0,0,4,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush7}" Opacity="0.55" Margin="0,0,3,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush5}" Opacity="0.35" Margin="0,0,3,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush5}" Opacity="0.6" Margin="0,0,3,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush4}" Opacity="0.85" Margin="0,0,3,0" />
+                        <TextBlock Text="多" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                    </StackPanel>
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard x:Name="PanSaveDetail" Margin="0,0,0,15" Title="存档详情" Visibility="Collapsed">
+                <StackPanel Margin="21,38,21,18">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock x:Name="LabSaveDetailName" Text="—" FontSize="17" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush1}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="LabSaveDetailMeta" Text="" FontSize="10" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource ColorBrushGray4}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock x:Name="LabSavePlayer" Text="" FontSize="9" HorizontalAlignment="Right"
+                                   VerticalAlignment="Top" Foreground="{DynamicResource ColorBrushGray4}" />
+                    </Grid>
+                    <UniformGrid Columns="3" Margin="0,14,0,0">
+                        <StackPanel Margin="0,0,10,10">
+                            <TextBlock x:Name="LabSavePlayTime" Text="—" FontSize="15" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush4}" />
+                            <TextBlock Text="游戏内时长" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,10">
+                            <TextBlock x:Name="LabSaveWalk" Text="—" FontSize="15" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush2}" />
+                            <TextBlock Text="行走距离" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock x:Name="LabSaveJump" Text="—" FontSize="15" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush2}" />
+                            <TextBlock Text="跳跃次数" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock x:Name="LabSaveDeaths" Text="—" FontSize="15" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush2}" />
+                            <TextBlock Text="死亡次数" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock x:Name="LabSaveMined" Text="—" FontSize="15" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush2}" />
+                            <TextBlock Text="挖掘方块" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock x:Name="LabSaveKills" Text="—" FontSize="15" FontWeight="Bold"
+                                       Foreground="{DynamicResource ColorBrush2}" />
+                            <TextBlock Text="击杀生物" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
+                        </StackPanel>
+                    </UniformGrid>
+                    <Border Height="1" Background="{DynamicResource ColorBrush7}" Margin="0,14,0,10" />
+                    <Grid>
+                        <TextBlock Text="成就进度" FontSize="12" FontWeight="Bold"
+                                   Foreground="{DynamicResource ColorBrush1}" />
+                        <TextBlock x:Name="LabSaveAchievementProgress" Text="—" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource ColorBrushGray3}" />
+                    </Grid>
+                    <ProgressBar x:Name="PanAchievementBar" Height="4" Margin="0,7,0,10" Minimum="0" Maximum="1"
+                                 Foreground="{DynamicResource ColorBrush4}" Background="{DynamicResource ColorBrush7}"
+                                 BorderThickness="0" />
+                    <StackPanel x:Name="PanAchievements" />
+                    <TextBlock x:Name="LabNoSaveData" Text="这个存档没有玩家统计或进度数据。" FontSize="10"
+                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,4,0,0"
+                               TextWrapping="Wrap" Visibility="Collapsed" />
+                </StackPanel>
+            </local:MyCard>
             <StackPanel x:Name="PanCustom">
             </StackPanel>
             <local:MyCard Margin="0,0,0,15" Title="启动日志" x:Name="PanLog">
