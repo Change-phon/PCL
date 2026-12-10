@@ -55,24 +55,32 @@ Public Class PageLaunchRight
         _StatsInstance = Instance
         Dim VersionCount As Integer = GetVersionCount()
         If Instance Is Nothing Then
-            LabStatsInstance.Text = "当前版本：未选择"
+            LabStatsInstance.Text = "当前版本 · 未选择"
             LabStatsPlayTime.Text = "—"
-            LabStatsTotalTime.Text = "总游玩：—"
-            LabStatsRecent.Text = "最近 7 天：—"
-            LabStatsLaunches.Text = "总启动：—"
+            LabStatsTotalTime.Text = "—"
+            LabStatsToday.Text = "今日 —"
+            LabStatsLastPlayed.Text = "上次 —"
+            LabStatsRecent.Text = "—"
+            LabStatsLaunches.Text = "—"
+            LabStatsAverage.Text = "—"
+            LabWeekTotal.Text = ""
             LabStatsVersions.Text = VersionCount.ToString()
             LabStatsMods.Text = "—"
             LabStatsSaves.Text = "—"
             LabStatsSize.Text = "—"
-            LabSavesTitle.Text = "存档解析 (0)"
+            LabStatsLongest.Text = "—"
+            LabStatsCrashes.Text = "0"
+            LabSavesTitle.Text = "存档"
             PanSaves.Children.Clear()
+            PanWeekChart.Children.Clear()
             LabNoSaves.Visibility = Visibility.Visible
             BtnSavesMore.Visibility = Visibility.Collapsed
             Return
         End If
-        LabStatsInstance.Text = "当前版本：" & Instance.Name
+        LabStatsInstance.Text = "当前版本 · " & Instance.Name
         RunInThread(
         Sub()
+            Dim Sessions = PlayTimeStore.LoadSessions()
             Dim Summary = PlayTimeStore.Summarize()
             Dim CurrentPlay = PlayTimeStore.SummarizeInstance(Instance.Name)
             Dim Saves = SaveParser.LoadSaves(Instance)
@@ -95,26 +103,92 @@ Public Class PageLaunchRight
             Catch ex As Exception
                 Logger.Warn(ex, "统计数据：读取版本目录大小失败")
             End Try
+
+            Dim TodayMinutes As Double = 0
+            Dim WeekStart = Date.Today.AddDays(-6)
+            Dim WeekMinutes(6) As Double
+            Dim Longest As TimeSpan
+            Dim Crashes As Integer = 0
+            For Each Session In Sessions
+                If Session.Crashed Then
+                    Crashes += 1
+                    Continue For
+                End If
+                If Session.Duration <= TimeSpan.Zero Then Continue For
+                If Session.Duration > Longest Then Longest = Session.Duration
+                If Session.EndedAt.Date = Date.Today Then TodayMinutes += Session.Duration.TotalMinutes
+                Dim DayIndex = (Session.EndedAt.Date - WeekStart).Days
+                If DayIndex >= 0 AndAlso DayIndex <= 6 Then WeekMinutes(DayIndex) += Session.Duration.TotalMinutes
+            Next
+            Dim WeekTotal = WeekMinutes.Sum()
+            Dim Average = If(Summary.Count > 0, TimeSpan.FromTicks(Summary.Total.Ticks \ Summary.Count), TimeSpan.Zero)
+
             RunInUi(
             Sub()
                 If Not ReferenceEquals(Instance, _StatsInstance) Then Return
                 LabStatsPlayTime.Text = If(CurrentPlay.TotalSeconds >= 1, FormatDuration(CurrentPlay), "暂无记录")
-                LabStatsTotalTime.Text = If(Summary.Total > TimeSpan.Zero, "总游玩：" & FormatDuration(Summary.Total), "总游玩：暂无记录")
-                LabStatsRecent.Text = If(Summary.Recent > TimeSpan.Zero,
-                    "最近 7 天：" & FormatDuration(Summary.Recent) & " · " & Summary.RecentCount & " 次",
-                    "最近 7 天：暂无记录")
-                LabStatsLaunches.Text = If(Summary.Launches > 0,
-                    "总启动：" & Summary.Launches & " 次 · 上次：" & FormatRelative(Summary.LastEndedAt),
-                    "总启动：暂无记录")
+                LabStatsTotalTime.Text = If(Summary.Total > TimeSpan.Zero, FormatDuration(Summary.Total), "—")
+                LabStatsToday.Text = If(TodayMinutes > 0, "今日 " & FormatDuration(TimeSpan.FromMinutes(TodayMinutes)), "今日 —")
+                LabStatsLastPlayed.Text = "上次 " & FormatRelative(Summary.LastEndedAt)
+                LabStatsRecent.Text = If(Summary.Recent > TimeSpan.Zero, FormatDuration(Summary.Recent), "—")
+                LabStatsLaunches.Text = If(Summary.Launches > 0, Summary.Launches & " 次", "—")
+                LabStatsAverage.Text = If(Average > TimeSpan.Zero, FormatDuration(Average), "—")
+                LabWeekTotal.Text = If(WeekTotal > 0, "近 7 天 " & FormatDuration(TimeSpan.FromMinutes(WeekTotal)), "近 7 天暂无记录")
                 LabStatsVersions.Text = VersionCount.ToString()
                 LabStatsMods.Text = ModCount.ToString()
                 LabStatsSaves.Text = Saves.Count.ToString()
                 LabStatsSize.Text = StringUtils.FormatByteSize(Size)
+                LabStatsLongest.Text = If(Longest > TimeSpan.Zero, FormatDuration(Longest), "—")
+                LabStatsCrashes.Text = Crashes.ToString()
                 _AllSaves = Saves
-                LabSavesTitle.Text = $"存档解析 ({Saves.Count})"
+                LabSavesTitle.Text = If(Saves.Count > 0, $"存档 · {Saves.Count}", "存档")
+                RenderWeekChart(WeekStart, WeekMinutes)
                 RenderSaves()
             End Sub)
         End Sub)
+    End Sub
+
+    Private Sub RenderWeekChart(WeekStart As Date, Minutes() As Double)
+        PanWeekChart.Children.Clear()
+        Dim Root As New Grid()
+        For i = 0 To 6
+            Root.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(1, GridUnitType.Star)})
+        Next
+        Dim MaxValue = Math.Max(1.0, Minutes.Max())
+        For i = 0 To 6
+            Dim Cell As New Grid With {.Margin = New Thickness(3, 0, 3, 0)}
+            Cell.RowDefinitions.Add(New RowDefinition With {.Height = New GridLength(46)})
+            Cell.RowDefinitions.Add(New RowDefinition With {.Height = GridLength.Auto})
+
+            Dim Track As New Border With {.CornerRadius = New CornerRadius(3), .VerticalAlignment = VerticalAlignment.Stretch, .Opacity = 0.45}
+            Track.SetResourceReference(Border.BackgroundProperty, "ColorBrush7")
+            Cell.Children.Add(Track)
+
+            Dim Bar As New Border With {
+                .CornerRadius = New CornerRadius(3),
+                .VerticalAlignment = VerticalAlignment.Bottom,
+                .Margin = New Thickness(5, 0, 5, 0),
+                .Height = Math.Max(3, 40 * Minutes(i) / MaxValue)
+            }
+            Bar.SetResourceReference(Border.BackgroundProperty, If(i = 6, "ColorBrush3", "ColorBrush4"))
+            Bar.ToolTip = WeekStart.AddDays(i).ToString("MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Minutes(i)))
+            Grid.SetRow(Bar, 0)
+            Cell.Children.Add(Bar)
+
+            Dim DayLabel As New TextBlock With {
+                .Text = WeekStart.AddDays(i).ToString("dd"),
+                .FontSize = 9,
+                .HorizontalAlignment = HorizontalAlignment.Center,
+                .Margin = New Thickness(0, 3, 0, 0)
+            }
+            DayLabel.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray4")
+            Grid.SetRow(DayLabel, 1)
+            Cell.Children.Add(DayLabel)
+
+            Grid.SetColumn(Cell, i)
+            Root.Children.Add(Cell)
+        Next
+        PanWeekChart.Children.Add(Root)
     End Sub
 
     Private Sub RenderSaves()
@@ -128,12 +202,66 @@ Public Class PageLaunchRight
         Dim ShowCount = If(_ShowAllSaves, _AllSaves.Count, Math.Min(3, _AllSaves.Count))
         For i = 0 To ShowCount - 1
             Dim Save = _AllSaves(i)
-            PanSaves.Children.Add(New MyListItem With {
-                .Title = Save.Name,
-                .Info = $"{Save.GameMode} · {Save.McVersion} · {StringUtils.FormatTimeSpan(Save.LastPlayed - Date.Now, False)} · {StringUtils.FormatByteSize(Save.Size)}",
-                .Height = 40,
-                .IsHitTestVisible = False
-            })
+            Dim Row As New Border With {
+                .CornerRadius = New CornerRadius(5),
+                .BorderThickness = New Thickness(1),
+                .Padding = New Thickness(9, 7, 10, 7),
+                .Margin = New Thickness(0, 0, 0, 6)
+            }
+            Row.SetResourceReference(Border.BackgroundProperty, "ColorBrush8")
+            Row.SetResourceReference(Border.BorderBrushProperty, "ColorBrush7")
+
+            Dim Body As New Grid()
+            Body.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(25)})
+            Body.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(1, GridUnitType.Star)})
+            Body.ColumnDefinitions.Add(New ColumnDefinition With {.Width = GridLength.Auto})
+
+            Dim Badge As New Border With {
+                .Width = 21, .Height = 21, .CornerRadius = New CornerRadius(10.5),
+                .VerticalAlignment = VerticalAlignment.Center,
+                .Margin = New Thickness(0, 0, 7, 0)
+            }
+            Badge.SetResourceReference(Border.BackgroundProperty, "ColorBrush7")
+            Dim BadgeText As New TextBlock With {
+                .Text = (i + 1).ToString(), .FontSize = 9, .FontWeight = FontWeights.Bold,
+                .HorizontalAlignment = HorizontalAlignment.Center,
+                .VerticalAlignment = VerticalAlignment.Center
+            }
+            BadgeText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush3")
+            Badge.Child = BadgeText
+            Grid.SetColumn(Badge, 0)
+            Body.Children.Add(Badge)
+
+            Dim InfoPanel As New StackPanel With {.VerticalAlignment = VerticalAlignment.Center}
+            Dim NameText As New TextBlock With {
+                .Text = Save.Name, .FontWeight = FontWeights.Bold, .FontSize = 12,
+                .TextTrimming = TextTrimming.CharacterEllipsis
+            }
+            NameText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+            Dim InfoText As New TextBlock With {
+                .Text = $"{Save.GameMode} · {Save.McVersion} · {FormatRelative(Save.LastPlayed)}" &
+                        If(Save.IsHardcore, " · 极限", ""),
+                .FontSize = 10, .Margin = New Thickness(0, 2, 0, 0),
+                .TextTrimming = TextTrimming.CharacterEllipsis
+            }
+            InfoText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray4")
+            InfoPanel.Children.Add(NameText)
+            InfoPanel.Children.Add(InfoText)
+            Grid.SetColumn(InfoPanel, 1)
+            Body.Children.Add(InfoPanel)
+
+            Dim SizeText As New TextBlock With {
+                .Text = StringUtils.FormatByteSize(Save.Size), .FontSize = 10,
+                .VerticalAlignment = VerticalAlignment.Center,
+                .Margin = New Thickness(8, 0, 0, 0)
+            }
+            SizeText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray4")
+            Grid.SetColumn(SizeText, 2)
+            Body.Children.Add(SizeText)
+
+            Row.Child = Body
+            Row.ToolTip = $"{Save.Name}{vbCrLf}{Save.GameMode} · {Save.McVersion}{vbCrLf}{FormatRelative(Save.LastPlayed)} · {StringUtils.FormatByteSize(Save.Size)}"
+            PanSaves.Children.Add(Row)
         Next
         BtnSavesMore.Visibility = If(_AllSaves.Count > 3, Visibility.Visible, Visibility.Collapsed)
         BtnSavesMore.Text = If(_ShowAllSaves, "收起", "展开全部")
