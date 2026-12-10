@@ -177,4 +177,12 @@ Retry:
 
 #End Region
 
+    Private Sub SkinMenu_Opened(sender As Object, e As RoutedEventArgs)
+        Dim Menu = TryCast(sender, ContextMenu)
+        If Menu Is Nothing Then Return
+        Menu.Background = TryCast(Menu.TryFindResource("ColorBrush7"), System.Windows.Media.Brush)
+        Menu.BorderBrush = TryCast(Menu.TryFindResource("ColorBrush6"), System.Windows.Media.Brush)
+        Menu.Foreground = TryCast(Menu.TryFindResource("ColorBrush1"), System.Windows.Media.Brush)
+    End Sub
+
 End Class
