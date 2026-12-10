@@ -4,6 +4,39 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:PCL" PanScroll="PanBack">
+    <local:MyPageRight.Resources>
+        <Style x:Key="HeatmapScrollBar" TargetType="ScrollBar">
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Border Background="{DynamicResource ColorBrush7}" CornerRadius="4.5" Opacity="0.55" />
+                            <Track x:Name="PART_Track" Orientation="Horizontal" IsDirectionReversed="False"
+                                   Maximum="{TemplateBinding Maximum}" Minimum="{TemplateBinding Minimum}"
+                                   Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageLeftCommand}" Opacity="0" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="44">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="{DynamicResource ColorBrush4}" CornerRadius="4.5" Opacity="0.85" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageRightCommand}" Opacity="0" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </local:MyPageRight.Resources>
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel Name="PanMain" Margin="25,25,25,10" Grid.IsSharedSizeScope="True">
             <local:MyHint x:Name="PanHint" RelativeSetup="HintSnapshot" Theme="Blue" CanClose="True" Margin="0,0,0,15"
@@ -127,13 +160,12 @@
                             </StackPanel>
                         </UniformGrid>
                     </StackPanel>
-                    <TextBlock Text="游戏时长从本版本开始记录；存档数据为实时解析。" FontSize="10"
-                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,13,0,0"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </local:MyCard>
-            <local:MyCard x:Name="PanInsights" Margin="0,0,0,15" Title="游玩节奏">
-                <StackPanel Margin="21,38,21,18">
+
+                    <Border Height="1" Background="{DynamicResource ColorBrush7}" Margin="0,15,0,10" />
+                    <TextBlock Text="时长统计" FontSize="12" FontWeight="Bold"
+                               Foreground="{DynamicResource ColorBrush1}" />
+                    <StackPanel Margin="0,2,0,0">
+
                     <Grid Margin="0,0,0,7">
                         <TextBlock Text="近 30 天游玩时长" FontSize="12" FontWeight="Bold"
                                    Foreground="{DynamicResource ColorBrush1}" />
@@ -143,15 +175,21 @@
                     <Grid x:Name="PanMonthChart" Height="86" />
                     <Border Height="1" Background="{DynamicResource ColorBrush7}" Margin="0,14,0,10" />
                     <Grid Margin="0,0,0,7">
-                        <TextBlock Text="近一年游玩热力图" FontSize="12" FontWeight="Bold"
+                        <TextBlock Text="游玩概览" FontSize="12" FontWeight="Bold"
                                    Foreground="{DynamicResource ColorBrush1}" />
                         <TextBlock x:Name="LabHeatmapSummary" Text="" FontSize="11" HorizontalAlignment="Right"
                                    Foreground="{DynamicResource ColorBrushGray4}" />
                     </Grid>
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                                  Height="110" Padding="0,0,0,4">
-                        <Grid x:Name="PanHeatmap" Height="104" HorizontalAlignment="Left" />
-                    </ScrollViewer>
+                    <Grid Height="118">
+                        <ScrollViewer x:Name="PanHeatmapScroll" Height="104"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                      ScrollChanged="PanHeatmapScroll_ScrollChanged" SizeChanged="PanHeatmapScroll_SizeChanged">
+                            <Grid x:Name="PanHeatmap" Height="104" HorizontalAlignment="Left" />
+                        </ScrollViewer>
+                        <ScrollBar x:Name="PanHeatmapBar" Orientation="Horizontal" Height="9" Margin="0,108,0,0"
+                                   Style="{StaticResource HeatmapScrollBar}" Maximum="1" Value="0"
+                                   ValueChanged="PanHeatmapBar_ValueChanged" />
+                    </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,0">
                         <TextBlock Text="少" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" Margin="0,0,4,0" />
                         <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush7}" Opacity="0.55" Margin="0,0,3,0" />
@@ -160,8 +198,14 @@
                         <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush4}" Opacity="0.85" Margin="0,0,3,0" />
                         <TextBlock Text="多" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
                     </StackPanel>
+                
+                    </StackPanel>
+                    <TextBlock Text="游戏时长从本版本开始记录；存档数据为实时解析。" FontSize="10"
+                               Foreground="{DynamicResource ColorBrushGray4}" Margin="0,13,0,0"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </local:MyCard>
+
             <local:MyCard x:Name="PanSaveDetail" Margin="0,0,0,15" Title="存档详情" Visibility="Collapsed">
                 <StackPanel Margin="21,38,21,18">
                     <Grid>

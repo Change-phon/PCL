@@ -307,21 +307,38 @@ Public Class PageLaunchRight
             Bar.ToolTip = Date.Today.AddDays(i - 29).ToString("MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Values(i)))
             Cell.Children.Add(Bar)
 
-            If i Mod 5 = 4 OrElse i = 0 Then
-                Dim Label As New TextBlock With {
-                    .Text = Date.Today.AddDays(i - 29).ToString("MM/dd"),
-                    .FontSize = 9, .HorizontalAlignment = HorizontalAlignment.Center,
-                    .Margin = New Thickness(0, 3, 0, 0)
-                }
-                Label.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray3")
-                Grid.SetRow(Label, 1)
-                Cell.Children.Add(Label)
-            End If
-
             Grid.SetColumn(Cell, i)
             Root.Children.Add(Cell)
         Next
         PanMonthChart.Children.Add(Root)
+    End Sub
+
+    Private UpdatingHeatmapBar As Boolean
+    Private Sub UpdateHeatmapBar()
+        If PanHeatmapScroll Is Nothing OrElse PanHeatmapBar Is Nothing Then Return
+        UpdatingHeatmapBar = True
+        Try
+            Dim MaxScroll = Math.Max(0, PanHeatmapScroll.ScrollableWidth)
+            PanHeatmapBar.Maximum = Math.Max(1, MaxScroll)
+            PanHeatmapBar.ViewportSize = Math.Max(1, PanHeatmapScroll.ViewportWidth)
+            PanHeatmapBar.Value = Math.Max(0, Math.Min(MaxScroll, PanHeatmapScroll.HorizontalOffset))
+            PanHeatmapBar.IsEnabled = MaxScroll > 0
+        Finally
+            UpdatingHeatmapBar = False
+        End Try
+    End Sub
+
+    Private Sub PanHeatmapScroll_ScrollChanged(sender As Object, e As ScrollChangedEventArgs) Handles PanHeatmapScroll.ScrollChanged
+        UpdateHeatmapBar()
+    End Sub
+
+    Private Sub PanHeatmapScroll_SizeChanged(sender As Object, e As SizeChangedEventArgs) Handles PanHeatmapScroll.SizeChanged
+        UpdateHeatmapBar()
+    End Sub
+
+    Private Sub PanHeatmapBar_ValueChanged(sender As Object, e As RoutedPropertyChangedEventArgs(Of Double)) Handles PanHeatmapBar.ValueChanged
+        If UpdatingHeatmapBar OrElse PanHeatmapScroll Is Nothing Then Return
+        PanHeatmapScroll.ScrollToHorizontalOffset(e.NewValue)
     End Sub
 
     Private Sub RenderHeatmap(Daily As Dictionary(Of Date, Double))
@@ -348,17 +365,17 @@ Public Class PageLaunchRight
                     .Margin = New Thickness(1), .ToolTip = Day.ToString("yyyy-MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Value))
                 }
                 If Value <= 0 Then
-                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush6")
-                    Cell.Opacity = 0.55
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
+                    Cell.Opacity = 0.22
                 ElseIf Value < 30 Then
                     Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
-                    Cell.Opacity = 0.5
+                    Cell.Opacity = 0.55
                 ElseIf Value < 90 Then
                     Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
-                    Cell.Opacity = 0.8
+                    Cell.Opacity = 0.82
                 Else
                     Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush4")
-                    Cell.Opacity = 0.95
+                    Cell.Opacity = 0.98
                 End If
                 Grid.SetColumn(Cell, Week)
                 Grid.SetRow(Cell, DayOfWeek)
@@ -368,6 +385,7 @@ Public Class PageLaunchRight
         PanHeatmap.Width = Weeks * 12
         PanHeatmap.Height = 7 * 13
         PanHeatmap.Children.Add(Root)
+        Dispatcher.BeginInvoke(Sub() UpdateHeatmapBar())
     End Sub
 
     Private Sub RenderSaves()
