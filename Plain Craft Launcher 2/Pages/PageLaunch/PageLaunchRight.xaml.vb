@@ -150,10 +150,14 @@ Public Class PageLaunchRight
                 If Session.Duration <= TimeSpan.Zero Then Continue For
                 If Not String.Equals(Session.InstanceName, Instance.Name, StringComparison.OrdinalIgnoreCase) Then Continue For
                 If Session.Duration > Longest Then Longest = Session.Duration
-                If Session.EndedAt.Date = Date.Today Then TodayMinutes += Session.Duration.TotalMinutes
-                Dim DayIndex = (Session.EndedAt.Date - WeekStart).Days
-                If DayIndex >= 0 AndAlso DayIndex <= 6 Then WeekMinutes(DayIndex) += Session.Duration.TotalMinutes
                 AddSessionToDaily(DailyMinutes, Session.StartedAt, Session.EndedAt)
+            Next
+            TodayMinutes = 0
+            Dim TodayValue As Double = 0
+            If DailyMinutes.TryGetValue(Date.Today, TodayValue) Then TodayMinutes = TodayValue
+            For i = 0 To 6
+                Dim DayValue As Double = 0
+                If DailyMinutes.TryGetValue(WeekStart.AddDays(i), DayValue) Then WeekMinutes(i) = DayValue
             Next
             Dim WeekTotal = WeekMinutes.Sum()
             Dim Average = If(Summary.Count > 0, TimeSpan.FromTicks(Summary.Total.Ticks \ Summary.Count), TimeSpan.Zero)
