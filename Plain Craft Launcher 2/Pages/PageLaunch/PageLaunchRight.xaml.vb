@@ -348,42 +348,77 @@ Public Class PageLaunchRight
         Dim FirstSunday = StartDate.AddDays(-CInt(StartDate.DayOfWeek))
         Dim Weeks = CInt(Math.Floor((EndDate - FirstSunday).TotalDays / 7)) + 1
         Dim Root As New Grid With {.HorizontalAlignment = HorizontalAlignment.Left}
+        Root.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(22)})
         For i = 0 To Weeks - 1
             Root.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(12)})
         Next
+        Root.RowDefinitions.Add(New RowDefinition With {.Height = New GridLength(16)})
         For i = 0 To 6
             Root.RowDefinitions.Add(New RowDefinition With {.Height = New GridLength(13)})
         Next
+
+        For Each WeekdayInfo In {Tuple.Create(2, "一"), Tuple.Create(4, "三"), Tuple.Create(6, "五")}
+            Dim Label As New TextBlock With {
+                .Text = WeekdayInfo.Item2, .FontSize = 8,
+                .HorizontalAlignment = HorizontalAlignment.Right, .Margin = New Thickness(0, 0, 4, 0),
+                .VerticalAlignment = VerticalAlignment.Center
+            }
+            Label.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray3")
+            Grid.SetColumn(Label, 0)
+            Grid.SetRow(Label, WeekdayInfo.Item1)
+            Root.Children.Add(Label)
+        Next
+
+        Dim LastMonth As Integer = -1
         For Week = 0 To Weeks - 1
-            For DayOfWeek = 0 To 6
-                Dim Day = FirstSunday.AddDays(Week * 7 + DayOfWeek)
+            Dim WeekDate = FirstSunday.AddDays(Week * 7)
+            If WeekDate > EndDate Then Continue For
+            If WeekDate.Month <> LastMonth AndAlso (Week = 0 OrElse WeekDate.Day <= 7) Then
+                Dim MonthLabel As New TextBlock With {
+                    .Text = WeekDate.ToString("M月"), .FontSize = 8,
+                    .Margin = New Thickness(0, 0, 0, 2), .VerticalAlignment = VerticalAlignment.Center
+                }
+                MonthLabel.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray3")
+                Grid.SetColumn(MonthLabel, Week + 1)
+                Grid.SetColumnSpan(MonthLabel, Math.Min(4, Weeks - Week))
+                Grid.SetRow(MonthLabel, 0)
+                Root.Children.Add(MonthLabel)
+                LastMonth = WeekDate.Month
+            End If
+        Next
+
+        For Week = 0 To Weeks - 1
+            For DayIndex = 0 To 6
+                Dim Day = FirstSunday.AddDays(Week * 7 + DayIndex)
                 If Day < StartDate OrElse Day > EndDate Then Continue For
                 Dim Value As Double = 0
                 Daily.TryGetValue(Day, Value)
                 Dim Cell As New Border With {
                     .Width = 10, .Height = 10, .CornerRadius = New CornerRadius(2),
-                    .Margin = New Thickness(1), .ToolTip = Day.ToString("yyyy-MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Value))
+                    .Margin = New Thickness(1), .BorderThickness = New Thickness(0.5),
+                    .ToolTip = Day.ToString("yyyy-MM-dd") & " · " & FormatDuration(TimeSpan.FromMinutes(Value))
                 }
+                Cell.SetResourceReference(Border.BorderBrushProperty, "ColorBrush7")
                 If Value <= 0 Then
-                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
-                    Cell.Opacity = 0.22
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush6")
+                    Cell.Opacity = 0.85
                 ElseIf Value < 30 Then
                     Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
-                    Cell.Opacity = 0.55
+                    Cell.Opacity = 0.6
                 ElseIf Value < 90 Then
-                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush5")
-                    Cell.Opacity = 0.82
+                    Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush4")
+                    Cell.Opacity = 0.75
                 Else
                     Cell.SetResourceReference(Border.BackgroundProperty, "ColorBrush4")
-                    Cell.Opacity = 0.98
+                    Cell.Opacity = 1
                 End If
-                Grid.SetColumn(Cell, Week)
-                Grid.SetRow(Cell, DayOfWeek)
+                Grid.SetColumn(Cell, Week + 1)
+                Grid.SetRow(Cell, DayIndex + 1)
                 Root.Children.Add(Cell)
             Next
         Next
-        PanHeatmap.Width = Weeks * 12
-        PanHeatmap.Height = 7 * 13
+        PanHeatmap.Width = 22 + Weeks * 12
+        PanHeatmap.Height = 16 + 7 * 13
         PanHeatmap.Children.Add(Root)
         Dispatcher.BeginInvoke(Sub() UpdateHeatmapBar())
     End Sub

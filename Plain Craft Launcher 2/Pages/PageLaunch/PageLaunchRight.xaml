@@ -180,22 +180,22 @@
                         <TextBlock x:Name="LabHeatmapSummary" Text="" FontSize="11" HorizontalAlignment="Right"
                                    Foreground="{DynamicResource ColorBrushGray4}" />
                     </Grid>
-                    <Grid Height="118">
-                        <ScrollViewer x:Name="PanHeatmapScroll" Height="104"
+                    <Grid Height="126">
+                        <ScrollViewer x:Name="PanHeatmapScroll" Height="112"
                                       HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
                                       ScrollChanged="PanHeatmapScroll_ScrollChanged" SizeChanged="PanHeatmapScroll_SizeChanged">
-                            <Grid x:Name="PanHeatmap" Height="104" HorizontalAlignment="Left" />
+                            <Grid x:Name="PanHeatmap" Height="112" HorizontalAlignment="Left" />
                         </ScrollViewer>
-                        <ScrollBar x:Name="PanHeatmapBar" Orientation="Horizontal" Height="9" Margin="0,108,0,0"
+                        <ScrollBar x:Name="PanHeatmapBar" Orientation="Horizontal" Height="9" Margin="0,116,0,0"
                                    Style="{StaticResource HeatmapScrollBar}" Maximum="1" Value="0"
                                    ValueChanged="PanHeatmapBar_ValueChanged" />
                     </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,0,0">
                         <TextBlock Text="少" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" Margin="0,0,4,0" />
-                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush7}" Opacity="0.55" Margin="0,0,3,0" />
-                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush5}" Opacity="0.35" Margin="0,0,3,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush6}" Opacity="0.85" Margin="0,0,3,0" />
                         <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush5}" Opacity="0.6" Margin="0,0,3,0" />
-                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush4}" Opacity="0.85" Margin="0,0,3,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush4}" Opacity="0.7" Margin="0,0,3,0" />
+                        <Border Width="9" Height="9" CornerRadius="2" Background="{DynamicResource ColorBrush4}" Opacity="1" Margin="0,0,3,0" />
                         <TextBlock Text="多" FontSize="9" Foreground="{DynamicResource ColorBrushGray4}" />
                     </StackPanel>
                 
