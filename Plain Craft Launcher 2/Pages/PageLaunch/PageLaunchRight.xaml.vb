@@ -68,7 +68,7 @@ Public Class PageLaunchRight
         If Instance Is Nothing Then
             LabStatsInstance.Text = "当前版本 · 未选择"
             LabStatsPlayTime.Text = "—"
-            LabStatsTotalTime.Text = "总游玩 —"
+            LabStatsTotalTime.Text = "—"
             LabStatsToday.Text = "—"
             LabStatsLastPlayed.Text = "上次 —"
             LabStatsRecent.Text = "—"
@@ -172,8 +172,8 @@ Public Class PageLaunchRight
             RunInUi(
             Sub()
                 If Not ReferenceEquals(Instance, _StatsInstance) Then Return
-                LabStatsPlayTime.Text = If(CurrentPlay.TotalSeconds >= 1, FormatDuration(CurrentPlay), "暂无记录")
-                LabStatsTotalTime.Text = If(Summary.Total > TimeSpan.Zero, "总游玩 " & FormatDuration(Summary.Total), "总游玩 —")
+                LabStatsPlayTime.Text = If(CurrentPlay.TotalSeconds >= 1, "当前版本 " & FormatDuration(CurrentPlay), "当前版本 —")
+                LabStatsTotalTime.Text = If(Summary.Total > TimeSpan.Zero, FormatDuration(Summary.Total), "—")
                 LabStatsToday.Text = If(TodayMinutes > 0, FormatDuration(TimeSpan.FromMinutes(TodayMinutes)), "—")
                 LabStatsLastPlayed.Text = "上次 " & FormatRelative(Summary.LastEndedAt)
                 LabStatsRecent.Text = If(Summary.Recent > TimeSpan.Zero, FormatDuration(Summary.Recent), "—")
