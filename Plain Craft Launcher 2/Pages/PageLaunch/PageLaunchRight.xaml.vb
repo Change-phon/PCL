@@ -14,6 +14,7 @@ Public Class PageLaunchRight
         If Not IsStatsInit Then
             IsStatsInit = True
             AddHandler McInstanceListLoader.LoadingStateChanged, AddressOf RefreshStats
+            AddHandler PlayTimeStore.SessionRecorded, AddressOf PlayTimeSessionRecorded
             StatsTimer.Start()
         End If
         PanStats.Visibility = If(Settings.Get(Of Integer)("UiCustomType") = 0, Visibility.Visible, Visibility.Collapsed)
@@ -25,12 +26,20 @@ Public Class PageLaunchRight
     Private IsStatsInit As Boolean = False
     Private _StatsInstance As McInstance = Nothing
     Private _AllSaves As New List(Of SaveInfo)
+    Private _CachedSaves As List(Of SaveInfo) = Nothing
+    Private _CachedSavesPath As String = ""
+    Private ReadOnly _SizeCache As New Dictionary(Of String, Long)
     Private _ShowAllSaves As Boolean = False
     Private _ShowMoreStats As Boolean = False
     Private WithEvents StatsTimer As New DispatcherTimer With {.Interval = TimeSpan.FromSeconds(1)}
 
     Private Sub StatsTimer_Tick(sender As Object, e As EventArgs) Handles StatsTimer.Tick
         If Not ReferenceEquals(McInstanceSelected, _StatsInstance) Then RefreshStats()
+    End Sub
+
+    Private Sub PlayTimeSessionRecorded(InstanceName As String)
+        _CachedSavesPath = ""
+        RunInUi(Sub() RefreshStats())
     End Sub
 
     Private Function GetVersionCount() As Integer
@@ -81,11 +90,34 @@ Public Class PageLaunchRight
         RunInThread(
         Sub()
             Dim Sessions = PlayTimeStore.LoadSessions()
-            Dim Summary = PlayTimeStore.Summarize()
-            Dim CurrentPlay = PlayTimeStore.SummarizeInstance(Instance.Name)
-            Dim Saves = SaveParser.LoadSaves(Instance)
+            Dim Summary As New PlayTimeSummary()
+            Dim CurrentPlay As TimeSpan
+            Dim Since As Date = Date.Now.AddDays(-7)
+            For Each Session In Sessions
+                Summary.Launches += 1
+                If Session.EndedAt > Summary.LastEndedAt Then Summary.LastEndedAt = Session.EndedAt
+                If Session.Crashed OrElse Session.Duration <= TimeSpan.Zero Then Continue For
+                Summary.Total += Session.Duration
+                Summary.Count += 1
+                If Session.EndedAt >= Since Then
+                    Summary.Recent += Session.Duration
+                    Summary.RecentCount += 1
+                End If
+                If String.Equals(Session.InstanceName, Instance.Name, StringComparison.OrdinalIgnoreCase) Then
+                    CurrentPlay += Session.Duration
+                End If
+            Next
+
+            Dim Saves As List(Of SaveInfo)
+            If _CachedSaves IsNot Nothing AndAlso String.Equals(_CachedSavesPath, Instance.PathIndie, StringComparison.OrdinalIgnoreCase) Then
+                Saves = _CachedSaves
+            Else
+                Saves = SaveParser.LoadSaves(Instance)
+                _CachedSaves = Saves
+                _CachedSavesPath = Instance.PathIndie
+            End If
+
             Dim ModCount As Integer = 0
-            Dim Size As Long = 0
             Try
                 ModCount = DirectoryUtils.EnumerateFiles(Instance.PathIndie & "mods").
                     Count(Function(f) f.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) OrElse
@@ -93,16 +125,9 @@ Public Class PageLaunchRight
             Catch ex As Exception
                 Logger.Warn(ex, "统计数据：读取 Mod 数量失败")
             End Try
-            Try
-                For Each FileItem In DirectoryUtils.EnumerateFiles(Instance.PathVersion, True)
-                    Try
-                        Size += New FileInfo(FileItem).Length
-                    Catch
-                    End Try
-                Next
-            Catch ex As Exception
-                Logger.Warn(ex, "统计数据：读取版本目录大小失败")
-            End Try
+            Dim Size As Long = 0
+            Dim SizeKnown = _SizeCache.TryGetValue(Instance.PathVersion, Size)
+            Dim SizeText = If(SizeKnown, StringUtils.FormatByteSize(Size), "计算中…")
 
             Dim TodayMinutes As Double = 0
             Dim WeekStart = Date.Today.AddDays(-6)
@@ -137,7 +162,7 @@ Public Class PageLaunchRight
                 LabStatsVersions.Text = VersionCount.ToString()
                 LabStatsMods.Text = ModCount.ToString()
                 LabStatsSaves.Text = Saves.Count.ToString()
-                LabStatsSize.Text = StringUtils.FormatByteSize(Size)
+                LabStatsSize.Text = SizeText
                 LabStatsLongest.Text = If(Longest > TimeSpan.Zero, FormatDuration(Longest), "—")
                 LabStatsCrashes.Text = Crashes.ToString()
                 _AllSaves = Saves
@@ -145,6 +170,27 @@ Public Class PageLaunchRight
                 RenderWeekChart(WeekStart, WeekMinutes)
                 RenderSaves()
             End Sub)
+
+            If Not SizeKnown Then
+                Try
+                    For Each FileItem In DirectoryUtils.EnumerateFiles(Instance.PathVersion, True)
+                        Try
+                            Size += New FileInfo(FileItem).Length
+                        Catch
+                        End Try
+                    Next
+                    _SizeCache(Instance.PathVersion) = Size
+                    Dim FinalSize = Size
+                    RunInUi(
+                    Sub()
+                        If ReferenceEquals(Instance, _StatsInstance) Then
+                            LabStatsSize.Text = StringUtils.FormatByteSize(FinalSize)
+                        End If
+                    End Sub)
+                Catch ex As Exception
+                    Logger.Warn(ex, "统计数据：读取版本目录大小失败")
+                End Try
+            End If
         End Sub)
     End Sub
 

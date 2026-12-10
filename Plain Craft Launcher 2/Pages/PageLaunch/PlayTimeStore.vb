@@ -25,6 +25,8 @@ End Class
 
 Public Module PlayTimeStore
 
+    Public Event SessionRecorded(InstanceName As String)
+
     Private ReadOnly StoreLock As New Object
     Public ReadOnly Property PlayTimeFilePath As String = Path.Combine(Paths.AppDataThenName, "PlayTime.json")
 
@@ -59,6 +61,7 @@ Public Module PlayTimeStore
                 Logger.Warn(ex, "记录游戏时长失败")
             End Try
         End SyncLock
+        RaiseEvent SessionRecorded(Instance.Name)
     End Sub
 
     Public Function Summarize() As PlayTimeSummary
